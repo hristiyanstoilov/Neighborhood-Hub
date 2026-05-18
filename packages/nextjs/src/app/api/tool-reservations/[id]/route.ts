@@ -101,11 +101,13 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
       }),
     }
 
-    // CAS guard on approve: prevents two concurrent approve calls from both
-    // firing createNotification + email when one is already in-flight.
+    // CAS guard: prevents concurrent calls from both firing side-effects.
+    // approve: must still be PENDING; return: must still be APPROVED (guards double-points).
     const updateWhere =
       action === 'approve'
         ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.PENDING))
+        : action === 'return'
+        ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.APPROVED))
         : eq(toolReservations.id, id)
 
     const [updated] = await db

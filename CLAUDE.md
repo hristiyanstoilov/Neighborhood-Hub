@@ -66,3 +66,5 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - AI chat history: use `orderBy(desc).limit(N).reverse()` — `orderBy(asc).limit(N)` fetches the OLDEST N messages, not the newest; long conversations lose all recent context.
 - Feed actor filter: always join `users WHERE deletedAt IS NULL` alongside `profiles WHERE isPublic = true` — soft-deleted users' feed events remain visible without the users join.
 - N+1 in GET routes: collapse sequential conditional queries into a `Promise.all` with a LEFT JOIN — profile location is the canonical example.
+- CAS guard covers ALL point-awarding transitions — `return` needs `AND status = 'approved'` just like `approve` needs `AND status = 'pending'`; omitting any one causes double points.
+- Anthropic response safe access: use `.find(b => b.type === 'text')?.text ?? ''` — `content[0]` crashes if the SDK returns an empty array on edge cases.

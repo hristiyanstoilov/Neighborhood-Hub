@@ -1,6 +1,6 @@
 # Neighborhood Hub – Roadmap
 
-> Last updated: 2026-05-18 (milestone review #3: 3 new bugs fixed — AI chat history fetched oldest-first, GET /api/profile N+1 query, soft-deleted users visible in feed)
+> Last updated: 2026-05-18 (milestone review #4: 2 critical bugs fixed — tool reservation return CAS guard missing, AI chat content[0] unsafe array access)
 
 ---
 
@@ -65,6 +65,8 @@ All 5 core modules complete and deployed.
 
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
+| Tool reservation `return` action missing CAS guard | Bug | Easy | High | S | — | ✅ Fixed 2026-05-18 — `PATCH /api/tool-reservations/[id]` had CAS guard only for `approve`. Two concurrent `return` calls could both read `status=approved`, both pass the check, and both award `TOOL_RETURN_POINTS`. Added `AND status = 'approved'` to WHERE for `return` action. |
+| AI chat `response.content[0]` crashes on empty array | Bug | Easy | Med | S | ✅ | ✅ Fixed 2026-05-18 — Anthropic SDK can return empty `content[]` on certain edge cases. `content[0].type` threw on undefined. Changed to `content.find(b => b.type === 'text')?.text ?? ''`. |
 | `POST /api/ai/chat` missing outer try/catch | Bug | Easy | Low | S | ✅ | ✅ Fixed 2026-05-18 — Entire handler body had no try/catch. Any DB error outside the inner Anthropic try/catch produced an HTML 500 instead of JSON `{ error }`. Wrapped full handler body in try/catch. |
 | `requireAdmin` bypasses account lock | Security | Easy | High | S | — | ✅ Fixed 2026-05-18 — `requireAdmin` chained into `requireAuth` (JWT-only) without checking `lockedUntil`. A banned admin could use all admin routes indefinitely. Added DB lookup for `lockedUntil` in `requireAdmin`. |
 | `events/[id]` DELETE missing `updatedAt` | Bug | Easy | Low | S | ✅ | ✅ Fixed 2026-05-18 — Soft-delete on events set `deletedAt` but not `updatedAt`. Cache invalidation and audit trails were unreliable for deleted events. |
@@ -220,6 +222,8 @@ All 5 core modules complete and deployed.
 | Admin soft-delete doesn't cascade to active reservations | Backend | Medium | Med | M | — | Setting `users.deletedAt` does NOT cascade to active `skill_requests`, `tool_reservations`, or `food_reservations` — `ON DELETE CASCADE` only fires on hard DB DELETE. Active reservations remain actionable by the other party. Define product policy: cancel active reservations on soft-delete, or allow them to complete naturally. |
 | Admin unpublish doesn't notify event attendees / drive pledgers | UX | Easy | Low | S | ✅ | ✅ Fixed 2026-05-18 — Admin unpublish of `event` now queries `eventAttendees WHERE status='attending'` and fires `event_cancelled` notification for each. `drive` unpublish queries `drivePledges WHERE status='pledged'` and fires `drive_cancelled` for each pledger. |
 | Concurrent tool reservation approval → double notification | Bug | Easy | Low | S | — | ✅ Fixed 2026-05-18 — Added CAS guard `AND status = 'pending'` to the UPDATE WHERE clause in `PATCH /api/tool-reservations/[id]` for the `approve` action. Returns 422 INVALID_TRANSITION if 0 rows updated (concurrent winner already approved). |
+| Rate limit IP fallback is hardcoded `127.0.0.1` | Security | Easy | Low | S | ✅ | If all IP headers are missing, `getClientIp` returns `'127.0.0.1'`. All requestors without forwarded headers share one rate limit bucket — one client could exhaust quota for all. Replace fallback with `'unknown-' + hash(user-agent)` or reject the request. |
+| `checkAndAwardBadges` parameter untyped | Bug | Easy | Low | S | ✅ | `database = db` default param has no explicit type annotation. Tests or mocks passing partial DB objects won't be caught by TypeScript. Add `database: typeof db = db`. |
 | Admin destructive routes missing rate limit | Security | Easy | Low | S | ✅ | `POST /api/admin/cleanup-orphans` and `POST /api/admin/purge-deleted-users` use `requireAdmin` but apply no rate limit. A compromised admin token could trigger unbounded DB deletes. Add `apiRatelimit.limit(user.sub)` guard matching the pattern in other admin routes. |
 | `GET /api/ratings` fully public | Security | Easy | Low | S | ✅ | `GET /api/ratings` requires no auth — full rating corpus scraped anonymously with just userId param. Has `searchPublicRatelimit` (30 req/min per IP) so scraping is slowed but not blocked. Consider requiring auth for this endpoint since ratings contain commenter identities. |
 | `messages.senderId` missing index | Performance | Schema | Easy | Low | S | ✅ | Already listed under Missing DB indexes (P3) — confirm `messages_unread_idx` covers `senderId` lookup; if not, add explicit index. |

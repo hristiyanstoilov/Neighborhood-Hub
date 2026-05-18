@@ -163,7 +163,7 @@ export const POST = requireVerifiedAuth(async (req: NextRequest, { user }) => {
         system: systemPrompt,
         messages: contextMessages,
       }, { timeout: 9000 })
-      assistantContent = response.content[0].type === 'text' ? response.content[0].text : ''
+      assistantContent = response.content.find((b) => b.type === 'text')?.text ?? ''
     } catch {
       // Compensating delete: remove the persisted user message so retry starts clean
       await db.delete(aiMessages).where(eq(aiMessages.id, persistedUserMsg.id)).catch((e) => console.error('[ai/chat] compensating delete failed', e))
