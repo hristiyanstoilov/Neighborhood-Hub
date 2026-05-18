@@ -200,14 +200,14 @@ export default function ReservationSection({
                   <div className="flex flex-wrap gap-2">
                     {reservation.status === 'pending' && (
                       <>
-                        <button disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'approve')} className="px-3 py-1.5 text-sm rounded-md bg-green-700 text-white hover:bg-green-800 disabled:opacity-50">Approve</button>
-                        <button disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'reject')} className="px-3 py-1.5 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50">Reject</button>
+                        <button type="button" disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'approve')} className="px-3 py-1.5 text-sm rounded-md bg-green-700 text-white hover:bg-green-800 disabled:opacity-50">Approve</button>
+                        <button type="button" disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'reject')} className="px-3 py-1.5 text-sm rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50">Reject</button>
                       </>
                     )}
                     {reservation.status === 'reserved' && (
-                      <button disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'picked_up')} className="px-3 py-1.5 text-sm rounded-md bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50">Mark picked up</button>
+                      <button type="button" disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'picked_up')} className="px-3 py-1.5 text-sm rounded-md bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50">Mark picked up</button>
                     )}
-                    <button disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'cancel', 'Cancelled by owner')} className="px-3 py-1.5 text-sm rounded-md border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel</button>
+                    <button type="button" disabled={busyId === reservation.id} onClick={() => promptAction(reservation.id, 'cancel', 'Cancelled by owner')} className="px-3 py-1.5 text-sm rounded-md border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel</button>
                   </div>
                 </div>
               ))}
@@ -228,7 +228,7 @@ export default function ReservationSection({
             <p className="text-sm font-medium text-green-800 mb-1">Your reservation</p>
             <p className="text-sm text-green-700 mb-1">Pickup: {new Date(myReservation.pickupAt).toLocaleString('en-GB')}</p>
             {myReservation.notes && <p className="text-sm text-green-700 mb-3">{myReservation.notes}</p>}
-            <button onClick={() => promptAction(myReservation.id, 'cancel', 'Cancelled by requester')} disabled={busyId === myReservation.id} className="px-3 py-1.5 text-sm rounded-md border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel reservation</button>
+            <button type="button" onClick={() => promptAction(myReservation.id, 'cancel', 'Cancelled by requester')} disabled={busyId === myReservation.id} className="px-3 py-1.5 text-sm rounded-md border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-50">Cancel reservation</button>
           </div>
         ) : isOpen ? (
           <form onSubmit={submitReservation} className="space-y-4">
