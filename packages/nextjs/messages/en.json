@@ -685,6 +685,7 @@
     "field_deadline": "Deadline",
     "field_pledges": "Pledges",
     "field_progress": "Progress",
+    "field_progress_value": "{current} of {goal} collected",
     "anonymous": "Anonymous",
     "pledges_count": "Pledges ({count})",
     "pledge_fulfilled": "✓ fulfilled",
@@ -731,8 +732,15 @@
     "form_upload_wait": "Please wait for the image to finish uploading.",
     "form_start": "Start drive",
     "form_starting": "Starting…",
+    "form_save": "Save changes",
+    "form_saving": "Saving…",
     "toast_started_title": "Drive started!",
     "toast_started_message": "Your community drive is now live.",
+    "toast_saved_title": "Drive updated!",
+    "toast_saved_message": "Your changes have been saved.",
+    "edit_btn": "Edit drive",
+    "edit_page_title": "Edit drive",
+    "form_status_label": "Status",
     "errors": {
       "description_required": "Please describe what you are pledging.",
       "drive_not_open": "This drive is no longer accepting pledges.",
@@ -742,6 +750,8 @@
       "unverified_email": "Please verify your email before starting a drive.",
       "validation": "Please check your inputs.",
       "unauthorized": "You must be logged in to start a drive.",
+      "forbidden": "You are not the organiser of this drive.",
+      "not_found": "Drive not found.",
       "network": "Network error. Please check your connection.",
       "unexpected": "Something went wrong. Please try again."
     }
