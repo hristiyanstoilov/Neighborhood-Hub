@@ -68,3 +68,9 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - N+1 in GET routes: collapse sequential conditional queries into a `Promise.all` with a LEFT JOIN — profile location is the canonical example.
 - CAS guard covers ALL point-awarding transitions — `return` needs `AND status = 'approved'` just like `approve` needs `AND status = 'pending'`; omitting any one causes double points.
 - Anthropic response safe access: use `.find(b => b.type === 'text')?.text ?? ''` — `content[0]` crashes if the SDK returns an empty array on edge cases.
+- `toDateInput` for date inputs: use `getUTCFullYear/Month/Date()` — local accessors shift deadline ±1 day for non-UTC users (e.g. UTC+3 midnight = prev day local).
+- `updateDriveSchema` intentionally omits future-only `.refine()` on `deadline` — edit flow must allow keeping existing past deadlines; only `createDriveSchema` validates future.
+- Buttons inside `<form>` without explicit `type` default to `type="submit"` — always add `type="button"` to action buttons (approve, reject, cancel, return) to prevent accidental form submission.
+- i18n progress strings: add `field_progress_value` key with `{current}/{goal}` params — never interpolate "of/collected" inline.
+- Account deletion: cancel all `pending` reservations/requests on soft-delete — counterparty gets stuck with an unreachable request otherwise.
+- `formatDeadline` locale: pass `getLocale()` from `next-intl/server`, not hardcoded `'en-GB'` — BG users see English month names otherwise.
