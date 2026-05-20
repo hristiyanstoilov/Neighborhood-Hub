@@ -21,7 +21,7 @@ export const updateDriveSchema = z.object({
   goalAmount:       z.coerce.number().int().min(1).nullable().optional(),
   currentAmount:    z.coerce.number().int().min(0).nullable().optional(),
   dropOffAddress:   z.string().trim().max(300).nullable().optional(),
-  deadline:         z.string().datetime().refine((v) => new Date(v) > new Date(), 'deadline must be in the future').nullable().optional(),
+  deadline:         z.string().datetime().nullable().optional(),
   imageUrl:         z.string().url().max(2048).nullable().optional(),
   status:           z.enum(['open', 'completed', 'cancelled']).optional(),
 })
