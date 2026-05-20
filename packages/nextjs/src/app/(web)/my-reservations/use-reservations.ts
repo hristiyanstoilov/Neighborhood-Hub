@@ -15,6 +15,7 @@ export interface ReservationRow {
   ownerId: string
   startDate: string
   endDate: string
+  returnBy: string | null
   status: string
   notes: string | null
   cancellationReason: string | null
@@ -42,7 +43,7 @@ const ACTION_ERROR_MESSAGES: Record<string, string> = {
   TOO_MANY_REQUESTS: 'Too many requests. Please wait a moment.',
 }
 
-export function useReservationAction(viewerId: string) {
+export function useReservationAction(_viewerId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({

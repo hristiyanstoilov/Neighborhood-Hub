@@ -54,7 +54,7 @@ neighborhood-hub/
 │   │   │   ├── components/      # Shared React components
 │   │   │   ├── contexts/        # Auth context
 │   │   │   ├── db/
-│   │   │   │   ├── schema.ts    # Drizzle schema (20 tables)
+│   │   │   │   ├── schema.ts    # Drizzle schema (31 tables)
 │   │   │   │   ├── index.ts     # DB connection (neon-http)
 │   │   │   │   ├── seed.ts      # Seed locations, categories, demo users, skills/requests, tools/reservations
 │   │   │   │   └── migrations/  # SQL migration files
@@ -82,35 +82,44 @@ neighborhood-hub/
 
 ---
 
-## 4. Database Schema (20 tables)
+## 4. Database Schema (31 tables)
 
 ### Core tables (all built)
 
 | Table | Purpose |
 |-------|---------|
 | `users` | Auth only (email, password_hash, role, failed_login_attempts, locked_until, deleted_at) |
-| `profiles` | Profile data (user_id FK, name, bio, avatar_url, location_id FK, is_public) |
-| `refresh_tokens` | JWT refresh tokens (user_id FK, token, is_revoked, expires_at, ip_address) |
+| `profiles` | Profile data (user_id FK, name, bio, avatar_url, location_id FK, default_location_id FK, avg_rating, rating_count, is_public) |
+| `refresh_tokens` | JWT refresh tokens (user_id FK, token, is_revoked, expires_at, ip_address, user_agent) |
 | `audit_log` | Admin action log (user_id FK, action, entity, entity_id, metadata jsonb, ip_address) |
-| `categories` | Normalized skill categories (slug UNIQUE, label) |
+| `categories` | Normalized skill categories (slug UNIQUE, label, icon) |
 | `user_consents` | GDPR consent tracking (user_id FK, consent_type, granted, granted_at, revoked_at, version) |
+| `user_stats` | Gamification points (user_id FK UNIQUE, total_points, level) |
+| `badges` | Achievement records (user_id FK, type enum, awarded_at) — unique per user+type |
 | `skills` | Skill listings (owner_id FK, title, category_id FK, available_hours, status, image_url, location_id FK, deleted_at) |
-| `skill_requests` | Booking requests (user_from_id FK, user_to_id FK, skill_id FK, scheduled_start, scheduled_end, meeting_type, meeting_url, status) |
+| `skill_endorsements` | Neighbor endorsements (skill_id FK, endorser_id FK) — unique per skill+endorser |
+| `skill_requests` | Booking requests (user_from_id FK, user_to_id FK, skill_id FK, scheduled_start, scheduled_end, meeting_type, meeting_url, status, completed_at) |
 | `locations` | Geo data for radar map (city, neighborhood, lat, lng – neighborhood centroid only, country_code, type) |
 | `notifications` | In-app notifications (user_id FK, type, entity_type, entity_id, is_read) |
-| `ai_conversations` | AI chat sessions (user_id FK, title) |
+| `ai_conversations` | AI chat sessions (user_id FK, title, deleted_at) |
 | `ai_messages` | AI chat messages (conversation_id FK, role, content) |
 | `tools` | Tool listings (owner_id FK, title, condition, category_id FK, location_id FK, status, deleted_at) |
-| `tool_reservations` | Borrow requests (tool_id FK, borrower_id FK, start_date, end_date, status, cancellation_reason) |
+| `tool_reservations` | Borrow requests (tool_id FK, borrower_id FK, owner_id FK, start_date, end_date, return_by, status, cancellation_reason) |
 | `events` | Neighborhood events (organizer_id FK, title, description, status, starts_at, ends_at, address, image_url, max_capacity, location_id FK, deleted_at) |
 | `event_attendees` | RSVP records (event_id FK, user_id FK, status) |
-| `community_drives` | Charity/donation drives (organizer_id FK, title, description, drive_type, status, deadline, goal_description, drop_off_address, image_url, deleted_at) |
+| `community_drives` | Charity/donation drives (organizer_id FK, title, description, drive_type, status, deadline, goal_description, goal_amount, current_amount, drop_off_address, image_url, deleted_at) |
 | `drive_pledges` | Pledge records (drive_id FK, user_id FK, pledge_description, status) |
 | `food_shares` | Food listings (owner_id FK, title, quantity, location_id FK, available_until, pickup_instructions, image_url, status, deleted_at) |
-| `food_reservations` | Food reservations (food_share_id FK, requester_id FK, pickup_time, notes, status, picked_up_at) |
+| `food_reservations` | Food reservations (food_share_id FK, requester_id FK, owner_id FK, pickup_at, notes, status, picked_up_at, cancellation_reason) |
+| `ratings` | 5-star feedback (rater_id FK, rated_user_id FK, context_type, context_id, score 1–5, comment) |
+| `conversations` | DM threads (participant_a FK, participant_b FK — ordered pair, unique) |
+| `messages` | DM content (conversation_id FK, sender_id FK, body, read_at) |
+| `push_tokens` | Expo push tokens for mobile notifications (user_id FK, token UNIQUE, platform) |
+| `reports` | Content moderation (reporter_id FK, target_type, target_id, reason, status, reviewed_by_id FK) |
+| `user_blocks` | User safety (blocker_id FK, blocked_id FK — ordered pair, unique) |
 
 **Rules:**
-- Always use Drizzle migrations (`drizzle-kit generate` + `drizzle-kit migrate`)
+- Always use Drizzle migrations (`drizzle-kit generate` + `npm run db:migrate` via `scripts/migrate.ts` — do NOT use `drizzle-kit migrate` directly, it hangs with Neon's HTTP driver)
 - Commit migration SQL files to GitHub
 - Use `uuid` primary keys
 - Add `created_at` / `updated_at` to every table
@@ -138,6 +147,48 @@ Rules:
 - `skills.status` does NOT change automatically on request accept – owner manages it manually
 - Multiple parallel `accepted` requests per skill are allowed (no collision detection in MVP)
 - Invalid transitions must return `400 INVALID_STATUS_TRANSITION`
+
+### Gamification System
+
+Points and badges are implemented in `src/lib/badges.ts`. Point constants live in `src/lib/constants.ts`.
+
+**Point awards** (fire-and-forget — never block the response):
+
+| Trigger | Recipient | Points | Route |
+|---------|-----------|--------|-------|
+| Skill exchange completed (`status → completed`) | Both `userFromId` and `userToId` | 10 each | `skill-requests/[id]` |
+| Tool returned (`status → returned`) | Borrower | 5 | `tool-reservations/[id]` |
+| Food picked up (`status → picked_up`) | Food share owner | 3 | `food-shares/[id]/reservations/[id]` |
+| New event RSVP (first-time only, not re-attending) | Attendee | 1 | `events/[id]/rsvp` |
+
+**Level thresholds** (stored in `user_stats.level`): 1=0 pts, 2=10 pts, 3=30 pts, 4=60 pts, 5=100 pts, 6=200 pts.
+
+**`awardPoints(userId, points)`** — atomic UPSERT into `user_stats` with inline CASE expression for level recalculation. Must only be called when points > 0.
+
+**`checkAndAwardBadges(userId)`** — runs 10 parallel DB queries, inserts earned badges with `onConflictDoNothing`. Must always be chained after `awardPoints` (`.then(() => checkAndAwardBadges(...))`). Also call standalone after resource creation (first skill, tool, food share).
+
+**Badge criteria** (all checked in `checkAndAwardBadges`):
+
+| Badge | Criterion |
+|-------|-----------|
+| `first_skill` | ≥1 active skill listing (non-deleted) |
+| `first_tool` | ≥1 active tool listing (non-deleted) |
+| `first_food` | ≥1 active food share (non-deleted) |
+| `ten_points` | `total_points ≥ 10` |
+| `fifty_points` | `total_points ≥ 50` |
+| `five_star_giver` | ≥1 rating given with score=5 |
+| `community_hero` | ≥3 completed skill exchanges (as either party) |
+| `first_event` | ≥1 event attended (status='attending') |
+| `first_drive` | ≥1 non-cancelled drive pledge |
+| `good_neighbor` | ≥5 food giveaways completed (`foodReservations WHERE ownerId=userId AND status='picked_up'`) |
+| `tool_master` | ≥3 tool reservations returned as borrower |
+
+**Fire-and-forget pattern** (required — never await in request path):
+```typescript
+void awardPoints(userId, POINTS_CONSTANT)
+  .then(() => checkAndAwardBadges(userId))
+  .catch((e) => console.error('[side-effect]', e))
+```
 
 ---
 
@@ -282,7 +333,7 @@ Rules:
 | 0.2 | Tool Library | ✅ Done |
 | 0.3 | Events + Community Drives (Charity) | ✅ Done |
 | 0.4 | Food Sharing | ✅ Done |
-| 0.5 | Chat / Feed | Later |
+| 0.5 | Chat / Feed | ✅ Done |
 
 > **Community Drives are NOT "charity events"** — they are a separate module with their own tables (`community_drives`, `drive_pledges`), API routes (`/api/drives`), and screens.
 > Events have their own tables (`events`, `event_attendees`), API routes (`/api/events`), and screens.
@@ -309,6 +360,9 @@ Rules:
 - CORS: explicit allowed origins only – never `Access-Control-Allow-Origin: *` on authenticated endpoints
 - File uploads (Cloudflare R2): `POST /api/upload` — validate MIME type server-side (`image/jpeg`, `image/png`, `image/webp` only), generate UUID filename, max 5 MB, return `{ data: { url } }`. Use `@aws-sdk/client-s3` with `PutObjectCommand`. Never set `Content-Type: application/json` when sending `FormData` from the client — `apiFetch` handles this automatically.
 - AI routes: system prompt must contain explicit boundaries; never include sensitive DB fields in AI context; rate-limit per `user_id`
+- **Reusable query helpers**: cross-route logic (e.g. block checks, permission lookups) must live in `src/lib/queries/` and be imported — never inline the same 6-line DB query in multiple route files.
+- **Admin destructive routes**: every `POST/DELETE/PATCH /api/admin/*` handler must call `apiRatelimit.limit(user.sub)` before any DB mutation and return 429 on failure. `requireAdmin` alone is not sufficient.
+- **Fire-and-forget side effects**: `void createNotification(...).catch((e) => console.error('[side-effect]', e))` — never `.catch(() => {})` (swallows real errors). Applies to notifications, emails, and audit writes that must not block the response.
 
 ### Database (Drizzle + Neon)
 - Schema lives in `packages/nextjs/src/db/schema.ts`
@@ -397,6 +451,7 @@ After every batch of completed tasks (or at the start of a session involving cod
 2. **Remove completed items** — delete rows from backlog tables once confirmed done. Do not accumulate ✅ markers forever; clean rows that are clearly done.
 3. **Correct wrong descriptions** — fix items that describe something as missing when it's actually implemented.
 4. **Update the `Last updated` date** at the top.
+5. **Document deferred findings immediately** — if a bug or improvement is found during a code review or audit but is NOT fixed right away (because scope shifted, time ran out, or a different direction was chosen), add it to the appropriate priority bucket in `docs/ROADMAP.md` before moving on. Never leave an unresolved finding only in conversation history.
 
 Trigger: after every 5+ file changes in a session, or before generating new junior-agent prompts, or when the user asks to "check the roadmap".
 
@@ -437,3 +492,67 @@ Trigger: after every 5+ file changes in a session, or before generating new juni
 > **Note**: n8n workflow automation instructions have been extracted to separate documentation files.
 > This AGENTS.md focuses exclusively on Neighborhood Hub development.
 > Code generation guidelines for Next.js, React, React Native, PostgreSQL/Drizzle, and authentication remain in sections above.
+
+<!-- n8n-as-code-start -->
+<!-- n8nac-version: 2.2.0 -->
+
+## n8n-as-code Context Root
+
+This file is generated by `npx --yes n8nac update-ai`. It is bootstrap context only, not a configuration source of truth.
+
+- Context root: `c:\VS Code Softuni\Neighborhood Hub`
+- n8n version at generation time: 2.2.5
+- n8nac command: `npx --yes n8nac`
+- n8n-manager command: `npx --yes @n8n-as-code/n8n-manager`
+- n8n knowledge command: `npx --yes n8nac skills`
+
+Run workspace commands from this context root. Do not `cd` into the n8n-as-code source repository, n8n-manager source repository, plugin directory, or package directory to run `npx --yes n8nac workspace ...`, `npx --yes n8nac list`, `npx --yes n8nac pull`, `npx --yes n8nac push`, or `npx --yes n8nac update-ai`.
+
+---
+
+## Required Local Agent
+
+A VS Code and GitHub Copilot-compatible agent is generated here:
+
+- `.github/agents/n8n-architect.agent.md`
+
+A portable skill fallback is also generated for runtimes that do not read `.github/agents`:
+
+- `.agents/skills/n8n-architect/SKILL.md`
+
+If your agent runtime supports workspace agents, use the `.github/agents/*.agent.md` file. If it supports skills instead, load the skill file. Otherwise, treat these files as mandatory instructions.
+
+---
+
+## Source Of Truth
+
+Do not infer configuration from this file. It intentionally avoids storing the effective instance, project, sync folder, or workflow directory.
+
+n8nac backend resolution remains the only source of effective workspace state.
+- Workspace environments live in `n8nac-config.json` and are managed by `npx --yes n8nac env ...`.
+- Managed local runtime state and secrets live in n8n-manager storage and are managed by `npx --yes @n8n-as-code/n8n-manager ...`.
+- The effective context is resolved by the backend.
+
+Before any n8n workflow command, run migration dry-run first, then workspace status only after migration is not required or has been applied:
+
+```bash
+cd c:\VS Code Softuni\Neighborhood Hub
+npx --yes n8nac workspace migrate --json
+npx --yes n8nac workspace status --json
+```
+
+Use the returned `workflowDir` exactly as provided. Treat it as an opaque backend-derived path that may contain generated or hashed segments.
+`syncFolder` is only the user-configured sync root, not the workflow directory. Do not reconstruct `workflowDir` from `syncFolder`, environment name/id, instance identifier, instance user identifier, project id, or project name.
+
+---
+
+## Safe Commands
+
+- Primary workspace, environment, sync, validation, push, and pull work: `npx --yes n8nac ...`
+- Local managed runtime lifecycle and tunnels only: `npx --yes @n8n-as-code/n8n-manager ...`
+- Workspace status and migration: `npx --yes n8nac workspace ...`
+- Workflow sync and validation: `npx --yes n8nac ...`
+- Node knowledge and schema lookup: `npx --yes n8nac skills ...`
+
+Never write `n8nac-config.json`, `~/.n8n-manager`, or n8n-manager secret files by hand.
+<!-- n8n-as-code-end -->

@@ -22,6 +22,7 @@ export const createToolReservationSchema = z
     startDate: futureDateOrDatetime,
     endDate:   dateOrDatetime,
     notes:     z.string().trim().max(1000).optional(),
+    returnBy:  dateOrDatetime.optional(),
   })
   .superRefine((data, ctx) => {
     if (new Date(data.endDate) <= new Date(data.startDate)) {
@@ -29,6 +30,14 @@ export const createToolReservationSchema = z
         code: z.ZodIssueCode.custom,
         path: ['endDate'],
         message: 'End date must be after start date.',
+      })
+    }
+
+    if (data.returnBy && new Date(data.returnBy) < new Date(data.endDate)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['returnBy'],
+        message: 'Return date must be on or after the end date',
       })
     }
   })

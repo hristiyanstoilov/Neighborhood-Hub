@@ -92,6 +92,7 @@ export const profiles = pgTable('profiles', {
     .references(() => users.id, { onDelete: 'cascade' }),
   name: varchar('name', { length: 100 }),
   bio: text('bio'),
+  defaultLocationId: uuid('default_location_id').references(() => locations.id, { onDelete: 'set null' }),
   avatarUrl: varchar('avatar_url', { length: 2048 }),
   avgRating: numeric('avg_rating', { precision: 3, scale: 2 }),
   ratingCount: integer('rating_count').default(0).notNull(),
@@ -233,6 +234,21 @@ export const skills = pgTable(
 )
 
 // ─────────────────────────────────────────────
+// SKILL ENDORSEMENTS
+// ─────────────────────────────────────────────
+
+export const skillEndorsements = pgTable(
+  'skill_endorsements',
+  {
+    id:          uuid('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
+    skillId:     uuid('skill_id').notNull().references(() => skills.id, { onDelete: 'cascade' }),
+    endorserId:  uuid('endorser_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    createdAt:   timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('skill_endorsements_skill_endorser_idx').on(t.skillId, t.endorserId)],
+)
+
+// ─────────────────────────────────────────────
 // 9. SKILL REQUESTS
 // ─────────────────────────────────────────────
 
@@ -370,6 +386,7 @@ export const toolReservations = pgTable(
     endDate: timestamp('end_date', { withTimezone: true }).notNull(),
     status: varchar('status', { length: 20 }).default('pending').notNull(),
     notes: text('notes'),
+    returnBy: timestamp('return_by', { withTimezone: true }),
     cancellationReason: text('cancellation_reason'),
     cancelledById: uuid('cancelled_by_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -486,7 +503,7 @@ export const communityDrives = pgTable(
     index('community_drives_status_idx').on(t.status).where(sql`${t.deletedAt} IS NULL`),
     index('community_drives_deadline_idx').on(t.deadline),
     check('community_drives_status_check', sql`${t.status} IN ('open', 'completed', 'cancelled')`),
-    check('community_drives_type_check', sql`${t.driveType} IN ('items', 'money', 'food', 'other')`),
+    check('community_drives_type_check', sql`${t.driveType} IN ('items', 'money', 'food', 'other', 'volunteer')`),
     check('community_drives_title_length_check', sql`char_length(${t.title}) >= 3`),
   ]
 )
@@ -810,7 +827,7 @@ export const badges = pgTable(
     index('badges_user_id_idx').on(t.userId),
     check(
       'badges_type_check',
-      sql`${t.type} IN ('first_skill', 'first_tool', 'first_food', 'ten_points', 'fifty_points', 'five_star_giver', 'community_hero')`
+      sql`${t.type} IN ('first_skill', 'first_tool', 'first_food', 'ten_points', 'fifty_points', 'five_star_giver', 'community_hero', 'first_event', 'first_drive', 'good_neighbor', 'tool_master')`
     ),
   ]
 )

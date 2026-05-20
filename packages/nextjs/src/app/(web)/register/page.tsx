@@ -10,6 +10,8 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({})
+  const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const [ageError, setAgeError] = useState<string | null>(null)
 
   function validateField(name: string, value: string) {
     if (name === 'name' && !value.trim()) {
@@ -28,33 +30,45 @@ export default function RegisterPage() {
     setError(null)
     setLoading(true)
 
-    const form = new FormData(e.currentTarget)
-    const body = {
-      name: form.get('name') as string,
-      email: form.get('email') as string,
-      password: form.get('password') as string,
-    }
-
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-
-    const json = await res.json()
-    setLoading(false)
-
-    if (!res.ok) {
-      const msg: Record<string, string> = {
-        EMAIL_TAKEN: t('errors.email_taken'),
-        TOO_MANY_REQUESTS: t('errors.too_many_requests'),
-        VALIDATION_ERROR: t('errors.unexpected'),
+    try {
+      // Age confirmation validation (required)
+      if (!ageConfirmed) {
+        setAgeError('You must be 16 or older to register')
+        setLoading(false)
+        return
       }
-      setError(msg[json.error] ?? t('errors.unexpected'))
-      return
-    }
 
-    setSuccess(true)
+      const form = new FormData(e.currentTarget)
+      const body = {
+        name: form.get('name') as string,
+        email: form.get('email') as string,
+        password: form.get('password') as string,
+      }
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+
+      const json = await res.json()
+
+      if (!res.ok) {
+        const msg: Record<string, string> = {
+          EMAIL_TAKEN: t('errors.email_taken'),
+          TOO_MANY_REQUESTS: t('errors.too_many_requests'),
+          VALIDATION_ERROR: t('errors.unexpected'),
+        }
+        setError(msg[json.error] ?? t('errors.unexpected'))
+        return
+      }
+
+      setSuccess(true)
+    } catch {
+      setError(t('errors.network_error'))
+    } finally {
+      setLoading(false)
+    }
   }
 
   if (success) {
@@ -134,6 +148,26 @@ export default function RegisterPage() {
           </p>
         )}
 
+        <div className="flex items-start space-x-2">
+          <div className="flex items-center h-5">
+            <input
+              id="register-age"
+              name="ageConfirmed"
+              type="checkbox"
+              checked={ageConfirmed}
+              onChange={(e) => { setAgeConfirmed(e.target.checked); if (e.target.checked) setAgeError(null) }}
+              className="h-4 w-4 text-green-700 border-gray-300 rounded focus:ring-green-500"
+              aria-describedby={ageError ? 'register-age-error' : undefined}
+            />
+          </div>
+          <div className="text-sm">
+            <label htmlFor="register-age" className="font-medium">
+              I confirm I am 16 years of age or older — Потвърждавам, че съм навършил/а 16 години
+            </label>
+            {ageError && <p id="register-age-error" className="text-xs text-red-600 mt-1">{ageError}</p>}
+          </div>
+        </div>
+
         <button
           type="submit"
           disabled={loading}
@@ -145,7 +179,7 @@ export default function RegisterPage() {
 
       <p className="text-center text-sm text-gray-600 mt-6">
         {t('have_account')}{' '}
-        <Link href="/login" className="text-green-700 hover:underline">
+        <Link href="/login" className="text-green-700 underline">
           {t('sign_in')}
         </Link>
       </p>

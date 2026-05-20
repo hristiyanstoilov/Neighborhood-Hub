@@ -29,6 +29,7 @@ export default function ReserveButton({
   const [startDate, setStart]   = useState('')
   const [endDate, setEnd]       = useState('')
   const [notes, setNotes]       = useState('')
+  const [returnBy, setReturnBy] = useState('')
   const reservation             = useCreateReservation()
 
   const handleClose = () => setOpen(false)
@@ -53,7 +54,7 @@ export default function ReserveButton({
     return (
       <button
         onClick={() => router.push('/login?next=' + encodeURIComponent(`/tools/${toolId}`))}
-        className="mt-4 w-full bg-green-700 text-white py-2.5 rounded-md font-medium hover:bg-green-800 transition-colors"
+        className="mt-4 w-full bg-emerald-600 text-white py-2.5 rounded-md font-medium hover:bg-emerald-700 transition-colors"
       >
         {t('login_to_reserve')}
       </button>
@@ -64,6 +65,7 @@ export default function ReserveButton({
     setStart('')
     setEnd('')
     setNotes('')
+    setReturnBy('')
     reservation.reset()
     setOpen(true)
   }
@@ -72,7 +74,14 @@ export default function ReserveButton({
     e.preventDefault()
     if (!startDate || !endDate) return
     try {
-      await reservation.mutateAsync({ toolId, startDate, endDate, notes: notes || undefined })
+      const form = new FormData(e.currentTarget as HTMLFormElement)
+      await reservation.mutateAsync({
+        toolId,
+        startDate,
+        endDate,
+        notes: notes || undefined,
+        returnBy: (form.get('returnBy') as string) || undefined,
+      })
       posthog?.capture('tool_reserved', {})
       setOpen(false)
       router.push('/my-reservations')
@@ -85,7 +94,7 @@ export default function ReserveButton({
     <>
       <button
         onClick={handleOpen}
-        className="mt-4 w-full bg-green-700 text-white py-2.5 rounded-md font-medium hover:bg-green-800 transition-colors"
+        className="mt-4 w-full bg-emerald-600 text-white py-2.5 rounded-md font-medium hover:bg-emerald-700 transition-colors"
       >
         {t('reserve_btn')}
       </button>
@@ -142,6 +151,21 @@ export default function ReserveButton({
                 />
               </div>
 
+              <div>
+                <label htmlFor="res-return-by" className="block text-sm font-medium text-gray-700 mb-1">
+                  {t('reserve_return_by_label')}
+                </label>
+                <input
+                  id="res-return-by"
+                  name="returnBy"
+                  type="date"
+                  value={returnBy}
+                  onChange={(e) => setReturnBy(e.target.value)}
+                  min={endDate || startDate || new Date().toISOString().split('T')[0]}
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                />
+              </div>
+
               {reservation.error && (
                 <p className="text-sm text-red-600">{reservation.error.message}</p>
               )}
@@ -157,7 +181,7 @@ export default function ReserveButton({
                 <button
                   type="submit"
                   disabled={reservation.isPending || !startDate || !endDate}
-                  className="flex-1 bg-green-700 text-white py-2 rounded-md text-sm font-medium hover:bg-green-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 bg-emerald-600 text-white py-2 rounded-md text-sm font-medium hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {reservation.isPending ? t('sending') : t('send_request')}
                 </button>

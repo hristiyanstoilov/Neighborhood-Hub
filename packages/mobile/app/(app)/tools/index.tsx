@@ -125,7 +125,7 @@ export default function ToolListScreen() {
             condition={item.condition}
             status={item.status}
             imageUrl={item.imageUrl}
-            onPress={() => router.push(`/tools/${item.id}` as never)}
+            onPress={() => router.push(`/(app)/tools/${item.id}` as never)}
           />
         )}
         loading={query.isFetching && !query.data}

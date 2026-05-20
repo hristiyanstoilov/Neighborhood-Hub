@@ -115,6 +115,12 @@ export default function ReservationCard({ reservation, viewerId }: Props) {
           <dt className="text-xs text-gray-400">{t('field_until')}</dt>
           <dd className="font-medium">{sharedFormatDate(reservation.endDate)}</dd>
         </div>
+        {reservation.returnBy && (
+          <div className="col-span-2 flex justify-between">
+            <dt className="text-gray-500">{t('field_return_by')}</dt>
+            <dd className="font-medium">{sharedFormatDate(reservation.returnBy)}</dd>
+          </div>
+        )}
       </dl>
 
       {reservation.notes && (
@@ -138,6 +144,7 @@ export default function ReservationCard({ reservation, viewerId }: Props) {
           {isOwner && reservation.status === 'pending' && (
             <>
               <button
+                type="button"
                 onClick={() => setConfirmAction('approve')}
                 disabled={action.isPending}
                 className="px-3 py-1.5 bg-green-700 text-white rounded-md text-sm font-medium hover:bg-green-800 disabled:opacity-50 transition-colors"
@@ -145,6 +152,7 @@ export default function ReservationCard({ reservation, viewerId }: Props) {
                 {t('confirm_approve_label')}
               </button>
               <button
+                type="button"
                 onClick={() => setConfirmAction('reject')}
                 disabled={action.isPending}
                 className="px-3 py-1.5 border border-red-300 text-red-600 rounded-md text-sm font-medium hover:bg-red-50 disabled:opacity-50 transition-colors"
@@ -156,6 +164,7 @@ export default function ReservationCard({ reservation, viewerId }: Props) {
 
           {isBorrower && reservation.status === 'approved' && (
             <button
+              type="button"
               onClick={() => setConfirmAction('return')}
               disabled={action.isPending}
               className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
@@ -167,6 +176,7 @@ export default function ReservationCard({ reservation, viewerId }: Props) {
           {((isBorrower && ['pending', 'approved'].includes(reservation.status)) ||
             (isOwner && reservation.status === 'approved')) && (
             <button
+              type="button"
               onClick={() => setCancelPrompt(true)}
               className="px-3 py-1.5 border border-gray-300 text-gray-600 rounded-md text-sm font-medium hover:bg-gray-50 transition-colors"
             >
@@ -190,6 +200,7 @@ export default function ReservationCard({ reservation, viewerId }: Props) {
           />
           <div className="flex gap-2">
             <button
+              type="button"
               onClick={() => handleAction('cancel', cancelReason || undefined)}
               disabled={action.isPending}
               className="px-3 py-1.5 bg-red-600 text-white rounded-md text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
@@ -197,6 +208,7 @@ export default function ReservationCard({ reservation, viewerId }: Props) {
               {action.isPending ? '…' : t('cancel_confirm')}
             </button>
             <button
+              type="button"
               onClick={() => { setCancelPrompt(false); setCancelReason('') }}
               className="px-3 py-1.5 border border-gray-300 rounded-md text-sm hover:bg-gray-50 transition-colors"
             >
