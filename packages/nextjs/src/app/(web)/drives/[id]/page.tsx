@@ -113,15 +113,25 @@ export default async function DriveDetailPage({
         <div className="p-6">
           <div className="flex items-start justify-between gap-4 mb-4">
             <h1 className="text-2xl font-bold leading-snug">{drive!.title}</h1>
-            <span className={`shrink-0 text-sm px-3 py-1 rounded-full font-medium ${
-              drive!.status === 'open'
-                ? 'bg-green-100 text-green-700'
-                : drive!.status === 'cancelled'
-                ? 'bg-red-100 text-red-600'
-                : 'bg-gray-100 text-gray-500'
-            }`}>
-              {statusLabels[drive!.status] ?? drive!.status}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={`text-sm px-3 py-1 rounded-full font-medium ${
+                drive!.status === 'open'
+                  ? 'bg-green-100 text-green-700'
+                  : drive!.status === 'cancelled'
+                  ? 'bg-red-100 text-red-600'
+                  : 'bg-gray-100 text-gray-500'
+              }`}>
+                {statusLabels[drive!.status] ?? drive!.status}
+              </span>
+              {currentUserId === drive!.organizerId && (
+                <Link
+                  href={`/drives/${drive!.id}/edit`}
+                  className="text-sm px-3 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+                >
+                  {t('edit_btn')}
+                </Link>
+              )}
+            </div>
           </div>
 
           {drive!.description && (
@@ -151,7 +161,7 @@ export default async function DriveDetailPage({
               <div className="col-span-2">
                 <dt className="text-gray-400 text-xs uppercase tracking-wide mb-0.5">{t('field_progress')}</dt>
                 <dd className="font-medium">
-                  {drive!.currentAmount ?? 0} of {drive!.goalAmount} collected
+                  {t('field_progress_value', { current: drive!.currentAmount ?? 0, goal: drive!.goalAmount })}
                 </dd>
               </div>
             )}
