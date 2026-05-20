@@ -1,30 +1,24 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useSyncExternalStore, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 const STORAGE_KEY = 'onboarding_dismissed'
 
+function getSnapshot() {
+  try {
+    return !localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return false
+  }
+}
+
 export function OnboardingBanner() {
   const t = useTranslations('landing')
-  const [visible, setVisible] = useState(false)
-  const checked = useRef(false)
-
-  useEffect(() => {
-    if (checked.current) return
-    checked.current = true
-    let shouldShow = false
-    try {
-      shouldShow = !localStorage.getItem(STORAGE_KEY)
-    } catch {
-      // localStorage unavailable (private/incognito with strict settings)
-    }
-    // Schedule outside the effect body to satisfy react-hooks/set-state-in-effect
-    if (!shouldShow) return
-    const t = setTimeout(() => { setVisible(true) }, 0)
-    return () => clearTimeout(t)
-  }, [])
+  const notDismissedInStorage = useSyncExternalStore(() => () => {}, getSnapshot, () => false)
+  const [dismissedInSession, setDismissedInSession] = useState(false)
+  const visible = notDismissedInStorage && !dismissedInSession
 
   function dismiss() {
     try {
@@ -32,7 +26,7 @@ export function OnboardingBanner() {
     } catch {
       // ignore
     }
-    setVisible(false)
+    setDismissedInSession(true)
   }
 
   if (!visible) return null
