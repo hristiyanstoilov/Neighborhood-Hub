@@ -4,10 +4,13 @@ import { communityDrives, drivePledges } from '@/db/schema'
 import { and, eq, isNull } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
+import { writeAuditLog } from '@/lib/audit'
 import { createPledgeSchema } from '@/lib/schemas/drive'
+import { uuidSchema } from '@/lib/schemas/skill'
 import { queryDrivePledges, queryUserPledge } from '@/lib/queries/drives'
 import { isBlocked } from '@/lib/queries/blocks'
 import { createNotification } from '@/lib/create-notification'
+import { checkAndAwardBadges } from '@/lib/badges'
 import { isUniqueViolation } from '@/lib/db-errors'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -21,6 +24,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     if (!success) return NextResponse.json({ error: 'TOO_MANY_REQUESTS' }, { status: 429 })
 
     const { id } = await params
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const drive = await db.query.communityDrives.findFirst({
       where: and(eq(communityDrives.id, id), isNull(communityDrives.deletedAt)),
     })
@@ -40,6 +44,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const driveId = params.id
+    if (!uuidSchema.safeParse(driveId).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const drive = await db.query.communityDrives.findFirst({
       where: and(eq(communityDrives.id, driveId), isNull(communityDrives.deletedAt)),
     })
@@ -66,9 +71,17 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       // Re-pledging after cancelling — update description + status
       const [updated] = await db
         .update(drivePledges)
-        .set({ status: 'pledged', pledgeDescription: parsed.data.pledgeDescription })
+        .set({ status: 'pledged', pledgeDescription: parsed.data.pledgeDescription, updatedAt: new Date() })
         .where(eq(drivePledges.id, existing.id))
         .returning()
+      await writeAuditLog({
+        userId:    user.sub,
+        userEmail: user.email,
+        action:    'update',
+        entity:    'drive_pledges',
+        entityId:  existing.id,
+        ipAddress: getClientIp(req),
+      })
       return NextResponse.json({ data: updated })
     }
 
@@ -89,13 +102,23 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       throw insertErr
     }
 
-    // Notify organizer
+    void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
+
     void createNotification({
       userId: drive.organizerId,
       type: 'drive_new_pledge',
       entityType: 'community_drive',
       entityId: driveId,
     }).catch((e) => console.error('[side-effect]', e))
+
+    await writeAuditLog({
+      userId:    user.sub,
+      userEmail: user.email,
+      action:    'create',
+      entity:    'drive_pledges',
+      entityId:  pledge.id,
+      ipAddress: getClientIp(req),
+    })
 
     return NextResponse.json({ data: pledge }, { status: 201 })
   } catch (err) {
