@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
-import { tools, categories, locations } from '@/db/schema'
-import { eq, and, isNull } from 'drizzle-orm'
+import { tools, toolReservations, categories, locations } from '@/db/schema'
+import { eq, and, isNull, inArray } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateToolSchema } from '@/lib/schemas/tool'
 import { uuidSchema } from '@/lib/schemas/skill'
 import { queryToolById } from '@/lib/queries/tools'
+import { createNotification } from '@/lib/create-notification'
 
 // ─── GET /api/tools/[id] — public detail ────────────────────────────────────
 
@@ -104,7 +105,22 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
     })
     if (!existing) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
 
+    // Fetch active borrowers before delete so we know who to notify
+    const activeBorrowers = await db
+      .select({ borrowerId: toolReservations.borrowerId })
+      .from(toolReservations)
+      .where(and(eq(toolReservations.toolId, id), inArray(toolReservations.status, ['pending', 'approved'])))
+
     await db.update(tools).set({ deletedAt: new Date(), updatedAt: new Date() }).where(and(eq(tools.id, id), eq(tools.ownerId, user.sub), isNull(tools.deletedAt)))
+
+    for (const borrower of activeBorrowers) {
+      void createNotification({
+        userId: borrower.borrowerId,
+        type: 'reservation_cancelled',
+        entityType: 'tool',
+        entityId: id,
+      }).catch((e) => console.error('[side-effect]', e))
+    }
 
     await writeAuditLog({
       userId:    user.sub,
