@@ -10,13 +10,7 @@
 
 A multi-platform full-stack app for Bulgarian neighborhoods — skill sharing, time swapping, and community connection.
 
- 
-## Daily contribution marker: 2026-05-07
-
 ---
-
-## Daily contribution marker: 2026-05-08
-
 
 ## What It Does
 
@@ -376,9 +370,15 @@ pledged ──[user or organizer cancels]──→ cancelled
 ### Admin
 | Method | Route | Auth | Description |
 |--------|-------|------|-------------|
-| GET | `/api/admin/users` | JWT + admin | List all users |
-| PATCH | `/api/admin/users/[id]` | JWT + admin | Lock/unlock/promote/delete user |
-| GET | `/api/admin/audit` | JWT + admin | Audit log |
+| GET | `/api/admin/users` | JWT + admin | List all users (search by email/name, filter by role) |
+| PATCH | `/api/admin/users/[id]` | JWT + admin | Lock / unlock / promote / demote / delete user |
+| GET | `/api/admin/audit` | JWT + admin | Paginated audit log |
+| GET | `/api/admin/reports` | JWT + admin | Content reports queue |
+| PATCH | `/api/admin/reports` | JWT + admin | Dismiss or unpublish reported content |
+| POST | `/api/admin/expire-stale` | JWT + admin | Expire pending requests/reservations past their TTL |
+| POST | `/api/admin/data-retention` | JWT + admin | Delete AI messages + audit log entries past retention window |
+| POST | `/api/admin/purge-deleted-users` | JWT + admin | Hard-purge soft-deleted user accounts after 30-day grace |
+| POST | `/api/admin/cleanup-orphans` | JWT + admin | Remove orphaned rows (ai_conversations with 0 messages, etc.) |
 
 ### AI Chat
 | Method | Route | Auth | Description |
