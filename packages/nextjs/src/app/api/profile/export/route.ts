@@ -33,6 +33,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       myFood,
       myFoodReservations,
       ratingsGiven,
+      ratingsReceived,
       myBadges,
       statsRows,
       myMessages,
@@ -53,6 +54,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       db.select().from(foodShares).where(eq(foodShares.ownerId, uid)),
       db.select().from(foodReservations).where(eq(foodReservations.requesterId, uid)),
       db.select().from(ratings).where(eq(ratings.raterId, uid)),
+      db.select().from(ratings).where(eq(ratings.ratedUserId, uid)),
       db.select().from(badges).where(eq(badges.userId, uid)),
       db.select().from(userStats).where(eq(userStats.userId, uid)).limit(1),
       db.select().from(messages).where(eq(messages.senderId, uid)).limit(50000),
@@ -77,6 +79,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       foodShares: myFood,
       foodReservations: myFoodReservations,
       ratingsGiven,
+      ratingsReceived,
       messagesSent: myMessages,
     }
 
