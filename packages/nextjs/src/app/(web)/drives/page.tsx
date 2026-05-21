@@ -41,11 +41,11 @@ function formatDeadline(deadline: Date | null) {
 export default async function DrivesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; driveType?: string; page?: string }>
+  searchParams: Promise<{ status?: string; driveType?: string; search?: string; page?: string }>
 }) {
   const t = await getTranslations('drives')
   const tCommon = await getTranslations('common')
-  const { status, driveType, page: rawPage } = await searchParams
+  const { status, driveType, search = '', page: rawPage } = await searchParams
   const page = Math.max(1, parseInt(rawPage ?? '1', 10) || 1)
 
   let drives: Awaited<ReturnType<typeof queryDrivesPage>>['drives'] = []
@@ -56,7 +56,7 @@ export default async function DrivesPage({
     const cookieStore = await cookies()
     const refreshToken = cookieStore.get('refresh_token')?.value
     const [drivesResult, user] = await Promise.all([
-      queryDrivesPage({ status: status ?? 'open', driveType, limit: 20, page }),
+      queryDrivesPage({ status: status ?? 'open', driveType, search: search || undefined, limit: 20, page }),
       refreshToken ? queryUserByRefreshToken(refreshToken) : Promise.resolve(null),
     ])
     drives = drivesResult.drives
@@ -68,6 +68,17 @@ export default async function DrivesPage({
 
   const totalPages = Math.max(1, Math.ceil(total / 20))
   const activeStatus = status ?? 'open'
+
+  const buildHref = (overrides: Record<string, string | undefined>) => {
+    const base: Record<string, string> = {
+      status: activeStatus,
+      ...(driveType ? { driveType } : {}),
+      ...(search ? { search } : {}),
+    }
+    const merged = { ...base, ...overrides }
+    const p = new URLSearchParams(Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined)) as Record<string, string>)
+    return `/drives?${p.toString()}`
+  }
 
   const statusLabels: Record<string, string> = {
     open:      t('status_open'),
@@ -95,18 +106,45 @@ export default async function DrivesPage({
         {isLoggedIn && (
           <Link
             href="/drives/new"
-            className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 transition-colors"
+            className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 active:scale-95 transition-all duration-75"
           >
             {t('start_drive')}
           </Link>
         )}
       </div>
 
+      {/* Search */}
+      <form method="GET" action="/drives" className="flex gap-2 mb-4">
+        {status && <input type="hidden" name="status" value={status} />}
+        {driveType && <input type="hidden" name="driveType" value={driveType} />}
+        <input
+          type="text"
+          name="search"
+          defaultValue={search}
+          placeholder={t('search_placeholder')}
+          className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-600"
+        />
+        <button
+          type="submit"
+          className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 active:scale-95 transition-all duration-75"
+        >
+          {tCommon('search')}
+        </button>
+        {search && (
+          <Link
+            href={buildHref({ search: undefined })}
+            className="border border-gray-300 text-gray-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-50"
+          >
+            {tCommon('clear')}
+          </Link>
+        )}
+      </form>
+
       <div className="flex gap-2 mb-3 flex-wrap">
         {(['open', 'completed', 'cancelled'] as const).map((s) => (
           <Link
             key={s}
-            href={`/drives?status=${s}${driveType ? `&driveType=${driveType}` : ''}`}
+            href={buildHref({ status: s, page: undefined })}
             className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
               activeStatus === s
                 ? 'bg-green-700 text-white'
@@ -120,7 +158,7 @@ export default async function DrivesPage({
 
       <div className="flex gap-2 mb-6 flex-wrap">
         <Link
-          href={`/drives?status=${activeStatus}`}
+          href={buildHref({ driveType: undefined, page: undefined })}
           className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
             !driveType ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
           }`}
@@ -130,7 +168,7 @@ export default async function DrivesPage({
         {(['items', 'food', 'money', 'volunteer', 'other'] as const).map((type) => (
           <Link
             key={type}
-            href={`/drives?status=${activeStatus}&driveType=${type}`}
+            href={buildHref({ driveType: type, page: undefined })}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
               driveType === type ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
             }`}
@@ -162,7 +200,7 @@ export default async function DrivesPage({
             <Link
               key={drive.id}
               href={`/drives/${drive.id}`}
-              className="block bg-white rounded-lg border border-gray-200 p-5 hover:border-green-300 hover:shadow-sm transition-all"
+              className="block bg-white rounded-lg border border-gray-200 p-5 hover:border-green-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150"
             >
               <div className="flex items-start justify-between gap-3 mb-2">
                 <h2 className="font-semibold text-gray-900 leading-snug line-clamp-2">{drive.title}</h2>
@@ -206,7 +244,7 @@ export default async function DrivesPage({
         <div className="flex justify-center gap-2 mt-8">
           {page > 1 && (
             <Link
-              href={`/drives?status=${activeStatus}${driveType ? `&driveType=${driveType}` : ''}&page=${page - 1}`}
+              href={buildHref({ page: String(page - 1) })}
               className="px-4 py-2 text-sm rounded-md border border-gray-200 hover:bg-gray-50"
             >
               {t('prev')}
@@ -217,7 +255,7 @@ export default async function DrivesPage({
           </span>
           {page < totalPages && (
             <Link
-              href={`/drives?status=${activeStatus}${driveType ? `&driveType=${driveType}` : ''}&page=${page + 1}`}
+              href={buildHref({ page: String(page + 1) })}
               className="px-4 py-2 text-sm rounded-md border border-gray-200 hover:bg-gray-50"
             >
               {t('next')}
