@@ -54,7 +54,7 @@ export const POST = requireAuthWithRateLimit(async (req: NextRequest, { user }) 
       details: details ?? null,
     })
 
-    return NextResponse.json({ ok: true }, { status: 201 })
+    return NextResponse.json({ data: { ok: true } }, { status: 201 })
   } catch (err) {
     console.error('[POST /api/reports]', err)
     return NextResponse.json({ error: 'INTERNAL_ERROR' }, { status: 500 })
