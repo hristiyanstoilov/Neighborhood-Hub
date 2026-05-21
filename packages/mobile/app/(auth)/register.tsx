@@ -14,7 +14,7 @@ import { Link, useRouter } from 'expo-router'
 import { useAuth } from '../../contexts/auth'
 
 const ERROR_MESSAGES: Record<string, string> = {
-  EMAIL_EXISTS: 'An account with this email already exists.',
+  EMAIL_TAKEN: 'An account with this email already exists.',
   VALIDATION_ERROR: 'Please check your input and try again.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait and try again.',
   INTERNAL_ERROR: 'Something went wrong. Please try again.',
