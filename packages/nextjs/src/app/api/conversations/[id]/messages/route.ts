@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { and, desc, eq, inArray, isNull, lt, ne } from 'drizzle-orm'
 import { db } from '@/db'
 import { conversations, messages } from '@/db/schema'
-import { requireAuthWithRateLimit } from '@/lib/middleware'
+import { requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { isBlocked } from '@/lib/queries/blocks'
 import { createMessageSchema, listMessagesSchema } from '@/lib/schemas/dm'
+import { uuidSchema } from '@/lib/schemas/skill'
 
 function isParticipant(conversation: { participantA: string; participantB: string }, userId: string) {
   return conversation.participantA === userId || conversation.participantB === userId
@@ -13,8 +14,7 @@ function isParticipant(conversation: { participantA: string; participantB: strin
 export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const conversationId = params.id
-
-    if (!conversationId) {
+    if (!uuidSchema.safeParse(conversationId).success) {
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     }
 
@@ -79,11 +79,10 @@ export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user, par
   }
 })
 
-export const POST = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const conversationId = params.id
-
-    if (!conversationId) {
+    if (!uuidSchema.safeParse(conversationId).success) {
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     }
 
