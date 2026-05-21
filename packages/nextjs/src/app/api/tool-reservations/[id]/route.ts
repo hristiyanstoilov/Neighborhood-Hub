@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
-import { toolReservations, users } from '@/db/schema'
-import { eq } from 'drizzle-orm'
+import { toolReservations, tools, users } from '@/db/schema'
+import { and, eq } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { ToolReservationStatus } from '@/lib/constants/statuses'
 import { patchToolReservationSchema } from '@/lib/schemas/tool-reservation'
 import { uuidSchema } from '@/lib/schemas/skill'
 import { createNotification } from '@/lib/create-notification'
+import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
+import { TOOL_RETURN_POINTS } from '@/lib/constants'
+import { sendToolReservationApproved, sendToolReservationRejected } from '@/lib/email'
 
 const TERMINAL: readonly string[] = [
   ToolReservationStatus.REJECTED,
@@ -98,11 +101,24 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
       }),
     }
 
+    // CAS guard: approve requires status=pending, return requires status=approved.
+    // Without this, two concurrent calls can both read the existing record, pass the
+    // state check above, and both write — causing double notifications and double points.
+    const casWhere =
+      action === 'approve' ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.PENDING))
+      : action === 'return' ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.APPROVED))
+      : eq(toolReservations.id, id)
+
     const [updated] = await db
       .update(toolReservations)
       .set(updates)
-      .where(eq(toolReservations.id, id))
+      .where(casWhere)
       .returning()
+
+    if (!updated) {
+      // Concurrent request won the race
+      return NextResponse.json({ error: 'INVALID_TRANSITION' }, { status: 422 })
+    }
 
     // Notify the other party
     const recipient = isOwner ? existing.borrowerId : existing.ownerId
@@ -112,6 +128,28 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
       entityType: 'tool_reservation',
       entityId: id,
     }).catch((e) => console.error('[side-effect]', e))
+
+    // Email borrower on approve / reject
+    if (action === 'approve' || action === 'reject') {
+      const [borrowerUser, tool] = await Promise.all([
+        db.query.users.findFirst({ where: eq(users.id, existing.borrowerId), columns: { email: true } }),
+        db.query.tools.findFirst({ where: eq(tools.id, existing.toolId), columns: { title: true } }),
+      ])
+      if (borrowerUser && tool) {
+        if (action === 'approve') {
+          void sendToolReservationApproved({ to: borrowerUser.email, toolTitle: tool.title, startDate: existing.startDate }).catch((e) => console.error('[side-effect]', e))
+        } else {
+          void sendToolReservationRejected({ to: borrowerUser.email, toolTitle: tool.title }).catch((e) => console.error('[side-effect]', e))
+        }
+      }
+    }
+
+    // Award points + badges to borrower on tool return
+    if (action === 'return') {
+      void awardPoints(existing.borrowerId, TOOL_RETURN_POINTS)
+        .then(() => checkAndAwardBadges(existing.borrowerId))
+        .catch((e) => console.error('[side-effect]', e))
+    }
 
     await writeAuditLog({
       userId:    user.sub,
