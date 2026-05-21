@@ -176,6 +176,13 @@
       "when": 1778555864006,
       "tag": "0024_huge_inhumans",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1748131200000,
+      "tag": "0030_perf_indexes",
+      "breakpoints": true
     }
   ]
 }
