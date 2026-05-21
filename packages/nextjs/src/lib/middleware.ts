@@ -4,8 +4,7 @@ import { db } from '@/db'
 import { users } from '@/db/schema'
 import { and, eq, isNull } from 'drizzle-orm'
 import { apiRatelimit } from './ratelimit'
-
-const DEMO_USER_EMAIL = 'demo@neighborhoodhub.bg'
+import { DEMO_USER_EMAIL } from './constants'
 
 export type AuthedRequest = NextRequest & { user: JwtPayload }
 
