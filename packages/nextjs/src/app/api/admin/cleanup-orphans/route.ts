@@ -4,13 +4,13 @@ import { notifications, skillRequests, toolReservations, foodReservations, event
 import { notInArray, isNotNull, sql } from 'drizzle-orm'
 import { requireAdmin, getClientIp } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
-import { apiRatelimit } from '@/lib/ratelimit'
+import { adminDestructiveRatelimit } from '@/lib/ratelimit'
 
 // POST /api/admin/cleanup-orphans — delete notifications referencing missing entities
 export const POST = requireAdmin(async (req: NextRequest, { user }) => {
   try {
     const ip = getClientIp(req)
-    const { success } = await apiRatelimit.limit(user.sub)
+    const { success } = await adminDestructiveRatelimit.limit(user.sub)
     if (!success) return NextResponse.json({ error: 'TOO_MANY_REQUESTS' }, { status: 429 })
 
     // 1. get distinct entity types that have a non-null entityId
