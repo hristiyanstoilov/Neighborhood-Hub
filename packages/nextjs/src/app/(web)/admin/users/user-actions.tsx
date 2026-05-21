@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/toast'
 
 interface Props {
   userId: string
-  currentRole: string
+  currentRole: 'user' | 'admin'
   isLocked: boolean
 }
 
@@ -52,9 +52,12 @@ export default function UserActions({ userId, currentRole, isLocked }: Props) {
 
       if (!res.ok) {
         const msgs: Record<string, string> = {
-          FORBIDDEN:         'You cannot perform this action on yourself.',
-          NOT_FOUND:         'User not found.',
-          TOO_MANY_REQUESTS: 'Too many attempts. Please wait.',
+          FORBIDDEN:                'You cannot perform this action on yourself.',
+          NOT_FOUND:                'User not found.',
+          TOO_MANY_REQUESTS:        'Too many attempts. Please wait.',
+          CANNOT_DEMOTE_LAST_ADMIN: 'Cannot remove admin — at least one admin must remain.',
+          ALREADY_ADMIN:            'User is already an admin.',
+          NOT_ADMIN:                'User is not an admin.',
         }
         setError(msgs[json.error] ?? 'Something went wrong.')
         return
@@ -93,6 +96,10 @@ export default function UserActions({ userId, currentRole, isLocked }: Props) {
               ? 'text-red-600 border border-red-200 hover:bg-red-50'
               : action === 'lock'
               ? 'text-orange-600 border border-orange-200 hover:bg-orange-50'
+              : action === 'promote'
+              ? 'text-purple-700 border border-purple-200 hover:bg-purple-50'
+              : action === 'demote'
+              ? 'text-yellow-700 border border-yellow-200 hover:bg-yellow-50'
               : 'text-gray-600 border border-gray-300 hover:bg-gray-50'
           }`}
         >
@@ -109,7 +116,7 @@ export default function UserActions({ userId, currentRole, isLocked }: Props) {
         title={confirm === 'delete' ? 'Delete user?' : confirm ? `${ACTION_LABELS[confirm]}?` : 'Confirm action'}
         description={
           confirm === 'delete'
-            ? 'This will permanently remove the user from the admin list.'
+            ? 'This will soft-delete the user account and cancel all their active reservations.'
             : confirm
             ? `Are you sure you want to ${ACTION_LABELS[confirm].toLowerCase()} this user?`
             : undefined
