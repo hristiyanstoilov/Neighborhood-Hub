@@ -368,6 +368,7 @@ void awardPoints(userId, POINTS_CONSTANT)
 - Schema lives in `packages/nextjs/src/db/schema.ts`
 - After schema changes: `npx drizzle-kit generate` → `npx drizzle-kit migrate` → commit SQL files
 - **Never** use `drizzle-kit push` in production – migrations only
+- **Never modify existing migration files** — they are immutable once applied. Always generate a new migration for any schema change. Editing an existing `.sql` file causes schema drift between environments.
 - Use `pgEnum` ONLY for stable binary fields: `users.role` ('user'|'admin'), `ai_messages.role` ('user'|'assistant')
 - Use `VARCHAR + CHECK constraint` for all status/type fields that may evolve (skill_requests.status, skills.status, locations.type, meeting_type) – `ALTER TYPE` doesn't work in transactions in Neon
 - Use `.references()` with `onDelete: 'cascade'` for foreign keys
