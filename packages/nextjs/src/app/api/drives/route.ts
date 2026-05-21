@@ -8,6 +8,7 @@ import { writeAuditLog } from '@/lib/audit'
 import { createDriveSchema, listDrivesSchema } from '@/lib/schemas/drive'
 import { buildDriveConditions, queryDrives } from '@/lib/queries/drives'
 import { createFeedEvent } from '@/lib/create-feed-event'
+import { checkAndAwardBadges } from '@/lib/badges'
 
 // ─── GET /api/drives — public listing ───────────────────────────────────────
 
@@ -23,11 +24,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'VALIDATION_ERROR', details: parsed.error.issues }, { status: 400 })
     }
 
-    const { status, driveType, limit, page } = parsed.data
-    const conditions = buildDriveConditions({ status, driveType })
+    const { status, driveType, search, limit, page } = parsed.data
+    const conditions = buildDriveConditions({ status, driveType, search })
 
     const [rows, [{ total }]] = await Promise.all([
-      queryDrives({ status, driveType, limit, page }),
+      queryDrives({ status, driveType, search, limit, page }),
       db.select({ total: count() }).from(communityDrives).where(and(...conditions)),
     ])
 
@@ -77,6 +78,8 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       targetTitle: drive.title,
       targetUrl:  `/drives/${drive.id}`,
     }).catch((e) => console.error('[side-effect]', e))
+
+    void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
 
     return NextResponse.json({ data: drive }, { status: 201 })
   } catch (err) {
