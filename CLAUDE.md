@@ -73,4 +73,60 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - Buttons inside `<form>` without explicit `type` default to `type="submit"` — always add `type="button"` to action buttons (approve, reject, cancel, return) to prevent accidental form submission.
 - i18n progress strings: add `field_progress_value` key with `{current}/{goal}` params — never interpolate "of/collected" inline.
 - Account deletion: cancel all `pending` reservations/requests on soft-delete — counterparty gets stuck with an unreachable request otherwise.
+- Account deletion order: cancel reservations FIRST, then soft-delete — reversed order leaves counterparties stuck if reservation cancel fails post-delete.
 - `formatDeadline` locale: pass `getLocale()` from `next-intl/server`, not hardcoded `'en-GB'` — BG users see English month names otherwise.
+- `listFeedSchema` uses `page`, not `offset` — route must compute `offset = (page - 1) * limit`; response must return `page` not `offset` for client consistency.
+- Badge notifications need DB migration — `notifications.type` CHECK constraint must include `badge_awarded` before `createNotification` can be called from `checkAndAwardBadges`.
+- `db/index.ts` Proxy type cast: `(_instance as unknown as Record<...>)[key]` — double cast through `unknown` required; single cast from DB type fails TS strict check.
+- All `PATCH/DELETE /api/:resource/[id]` routes need UUID validation at entry — invalid UUIDs cause Postgres `invalid input syntax` (500) instead of clean 404.
+- Event DELETE: fetch attendees first, DELETE event, THEN notify — never notify before the write succeeds (drives pattern is canonical).
+- UUID validation must also cover nested routes (`pledges/[pledgeId]`, `reservations/[reservationId]`) — both parent and child IDs need `uuidSchema.safeParse`.
+- DM POST endpoints (`POST /conversations`, `POST /conversations/[id]/messages`) need `requireVerifiedAuthWithRateLimit` — rule documented in Applied Learning but easy to miss on new routes.
+- N+1 in conversation detail: fetch conversation first (need participant IDs), then `Promise.all([profile, unreadCount, lastMessage])` — 4 sequential queries → 1+3 parallel.
+- Mobile error codes must match server exactly: server returns `EMAIL_TAKEN`, not `EMAIL_EXISTS` — always grep the route before naming the client key.
+- Food search: add `eq(foodShares.status, 'available')` filter — `isNull(deletedAt)` alone does not exclude reserved/picked_up items from results.
+- Admin ban: always set `updatedAt: now` alongside `lockedUntil` — any mutation on the users table should update `updatedAt` for audit trail consistency.
+- `search/route.ts` `totalByType` is bounded by `limit`, not a true count — consumers should not interpret it as "all matches exist", only as "this many shown".
+- Profile export: always include both `ratingsGiven` (raterId = uid) AND `ratingsReceived` (ratedUserId = uid) — GDPR completeness, ratings go both ways.
+- API response shape: all POST success responses must use `{ data: ... }` wrapper — never `{ ok: true }` bare — clients check `res.ok` for HTTP status, not JSON body flag.
+- RSVP and pledge both need `checkAndAwardBadges` — `first_event` and `first_drive` badges are never awarded otherwise.
+- Event cancel/delete notification: filter `ne(eventAttendees.userId, user.sub)` — organizer should not receive a notification about their own cancellation.
+- Admin user-actions page: hide action buttons for the current admin's own row — render "You" label instead to avoid confusing FORBIDDEN errors.
+- Landing page components (`FeaturesSection`, `HowItWorks`): accept translated strings as props from page.tsx — never hardcode English inside components, use `getTranslations('landing')` in parent.
+- Logged-in homepage pending badge: fetch `count(*)` with `or(userFromId, userToId)` after the early guest return — runs only for logged-in users, try/catch makes it non-blocking.
+- Guest hero "by {name}": use `t('by', { name })` — `"by"` key exists in en.json/bg.json, hardcoded English was a pre-existing i18n gap.
+- `toolReservations` borrower column is `borrowerId`, NOT `userId` — always check schema before querying reservation tables.
+- Tool DELETE: fetch active borrowers (`pending`/`approved`) BEFORE soft-delete, notify with `reservation_cancelled` — same pattern as food/event/drive DELETE.
+- `checkAndAwardBadges` needed on: event creation, drive creation, food picked_up (owner) — in addition to RSVP, pledge, tool return, skill complete, rating.
+- `drives/[id]` GET was missing UUID validation — all public GET `[id]` routes need `uuidSchema.safeParse` even when they delegate to a query helper.
+- CAS guards on state-machine PATCH: use dynamic `casWhere` per action — `approve` needs `AND status='pending'`, `return` needs `AND status='approved'`, others use plain id match; 0 rows → 422.
+- `awardPoints` for tool return and RSVP were missing — `checkAndAwardBadges` alone is not enough; always fire `awardPoints(userId, POINTS).then(() => checkAndAwardBadges(userId))` at each trigger.
+- Admin demote last-admin: use atomic `db.update().where(sql\`(SELECT COUNT(*) ...) > 1\`)` — read-count-then-update allows two concurrent calls to both pass and leave zero admins.
+- Tool reservation email: `Promise.all([borrowerUser, tool])` after update, then fire-and-forget `sendToolReservationApproved/Rejected` — consistent with food reservation email pattern.
+- EndorseButton error state: use `<button onClick={() => setState('idle')}>` not `<span>` — `<span>` has no reset path; user is stuck until page refresh.
+- Admin user search: build `conditions: SQL[]` array, push `or(ilike(email), ilike(name))!` for search + `eq(role, safeRole)` for role, then `.where(conditions.length > 0 ? and(...conditions) : undefined)` — same pattern works in both API route and server-component page.
+- Pagination with active filters: use `filterHref(extra)` helper that merges existing params with overrides — prevents losing search/role state on page navigation.
+- Drives listing search: `listDrivesSchema` and `buildDriveConditions` must both include `search` — query helper supported it but schema validation blocked it; always check the Zod schema when an API param seems missing.
+- `common.clear` i18n key needed when any filter/search form has a clear button — add to both en.json and bg.json alongside `common.filter`.
+- Server Actions auth: read `refresh_token` cookie, join to `users` checking `isRevoked=false`, `expiresAt>now`, `deletedAt IS NULL`, `lockedUntil`, `emailVerifiedAt` — mirrors `requireVerifiedAuth` for route handlers.
+- Server Action + useState pattern: use `useActionState` for pending/error, local `useState` for optimistic display, `useEffect` to sync state and fire toasts — keeps UX responsive without abandoning Server Actions.
+- `GET /api/docs` endpoint: return `new NextResponse(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })` — no `NextResponse.json()`, just bare NextResponse constructor with string body.
+- R2 file backup: add `R2_FILES_BUCKET` env var to backup job, add `aws s3 sync` weekly step — requires `CLOUDFLARE_R2_FILES_BUCKET` GitHub secret pointing to the uploads bucket.
+- `useActionState` initial state must always be `null` — never pre-populate with server data; useEffect runs on mount and fires toasts/state updates for any non-null initial value.
+- Separate state types per Server Action when success shapes differ (`CreatePledgeState` vs `CancelPledgeState`) — sharing one type forces ambiguous return values.
+- Manual migration files need a `_journal.json` entry (matching `tag`) to be picked up by `migrate()` — file existing in the folder is not enough; Drizzle only processes journal-registered entries.
+- `getActionUser()` belongs in `lib/action-auth.ts` — Server Action auth is identical across features; duplicating it per-file causes drift when security requirements change.
+- Server Action utility files must NOT have `'use server'` directive — that directive marks functions as callable Actions, not server-only utilities; remove it and rely on Next.js server boundary.
+- Demo user guard in Server Actions: check `user.email.toLowerCase() === 'demo@neighborhoodhub.bg'` immediately after `getActionUser()` — middleware only blocks REST routes, not Server Actions.
+- Drizzle snapshot chain: after adding a manual migration to `_journal.json`, create `N_snapshot.json` via Node.js from `(N-1)_snapshot.json` — omitting it causes `drizzle-kit generate` to see the diff and generate a redundant migration.
+- Every Server Action body needs an outer try/catch returning `{ ok: false, error: 'INTERNAL_ERROR' }` — Next.js wraps unhandled Action throws in a generic error boundary, not the typed state the UI handles.
+- Hidden form inputs passed to DB need UUID validation — `formData.get('pledgeId')` without `uuidSchema.safeParse` causes Postgres `invalid input syntax` 500.
+- All shared string constants (`DEMO_USER_EMAIL`, points values) belong in `lib/constants.ts` — duplication across action files and middleware causes silent drift when values change.
+- Server Action error codes must all be present in the UI error map — `DEMO_USER_READ_ONLY` returned by the action falls through to `errors.unexpected` if the map is incomplete; add the key to both en.json/bg.json and the component map together.
+- ROADMAP "✅ Fixed" entries can be false positives — always grep the actual file before trusting the log; `writeAuditLog` in pledge POST was claimed fixed 2026-05-17 but was never in the code.
+- Every POST that creates a record needs `writeAuditLog` — pledge creation and RSVP creation both missed it; the pattern is: write row → fire side-effects → `await writeAuditLog(...)` → return response.
+- Email confirmation pattern for user-initiated writes: await DB write, then `void sendXxx(...).catch(...)` fire-and-forget — consistent with food/tool reservation email pattern.
+- CAS guards cover ALL state-machine actions, not just `complete` — `accept`/`reject` need `AND status='pending'`, `complete` needs `AND status='accepted'`; 0 rows → 422 INVALID_TRANSITION prevents double-writes on any action.
+- Re-entry paths (re-pledge, re-RSVP) need their own `writeAuditLog` + `updatedAt` — they return early before the main audit log call; treat each return path as a complete handler.
+- Audit log `action` field on re-entry UPDATE: use `'update'`, not `'create'` — `existing ? 'update' : 'create'` pattern ensures accuracy for audit trail.
+- `PATCH` on state-machine tables must include `updatedAt: new Date()` — pledge status update missed it; check every `.set({ status })` call for the missing field.
