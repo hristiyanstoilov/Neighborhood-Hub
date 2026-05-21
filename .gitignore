@@ -64,4 +64,13 @@ Thumbs.db
 
 # Netlify
 .netlify/
-.worktree-daily-master/
+
+# n8n local workspace (no secrets, but not project code)
+.n8nac/
+
+# Internal security docs — kept local, not for public repo
+docs/SECURITY_AUDIT_*.md
+docs/QA_REPORT_*.md
+
+# Git worktrees (any local worktree branch)
+.worktree-*/
