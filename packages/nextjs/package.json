@@ -17,7 +17,7 @@
     "db:seed:bulk": "npx tsx src/db/seed.ts --bulk"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.82.0",
+    "@anthropic-ai/sdk": "^0.97.1",
     "@aws-sdk/client-s3": "^3.1025.0",
     "@neondatabase/serverless": "^1.0.2",
     "@netlify/plugin-nextjs": "^5.15.9",
