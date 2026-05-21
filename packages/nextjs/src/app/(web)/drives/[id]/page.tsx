@@ -2,9 +2,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { getTranslations } from 'next-intl/server'
+import { getTranslations, getLocale } from 'next-intl/server'
 import { queryDriveById, queryDrivePledges, queryUserPledge } from '@/lib/queries/drives'
 import { queryUserByRefreshToken } from '@/lib/queries/admin'
+import { uuidSchema } from '@/lib/schemas/skill'
 import PledgeSection from './pledge-section'
 
 export const dynamic = 'force-dynamic'
@@ -21,9 +22,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   } catch { return {} }
 }
 
-function formatDeadline(d: Date | null) {
+function formatDeadline(d: Date | null, locale: string) {
   if (!d) return null
-  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  return new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export default async function DriveDetailPage({
@@ -32,8 +33,13 @@ export default async function DriveDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const t = await getTranslations('drives')
-  const tCommon = await getTranslations('common')
+  if (!uuidSchema.safeParse(id).success) notFound()
+
+  const [t, tCommon, locale] = await Promise.all([
+    getTranslations('drives'),
+    getTranslations('common'),
+    getLocale(),
+  ])
 
   let drive = null
   let fetchError = false
@@ -174,7 +180,7 @@ export default async function DriveDetailPage({
             {drive!.deadline && (
               <div>
                 <dt className="text-gray-400 text-xs uppercase tracking-wide mb-0.5">{t('field_deadline')}</dt>
-                <dd className="font-medium">{formatDeadline(drive!.deadline)}</dd>
+                <dd className="font-medium">{formatDeadline(drive!.deadline, locale)}</dd>
               </div>
             )}
             <div>
@@ -185,8 +191,9 @@ export default async function DriveDetailPage({
 
           <PledgeSection
             driveId={drive!.id}
-            organizerId={drive!.organizerId}
             driveStatus={drive!.status}
+            userId={currentUserId}
+            isOrganizer={currentUserId === drive!.organizerId}
             initialPledge={userPledge}
             pledges={pledges as never}
           />
