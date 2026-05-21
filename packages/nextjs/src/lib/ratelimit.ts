@@ -56,3 +56,6 @@ export const feedPublicRatelimit = makeRatelimit('rl:feed:public', 30, '1 m')
 
 // 10 creations per hour per user — anti-spam for content creation endpoints
 export const createRatelimit = makeRatelimit('rl:create', 10, '1 h')
+
+// 5 requests per minute per user — for admin bulk-delete/purge operations
+export const adminDestructiveRatelimit = makeRatelimit('rl:admin:destructive', 5, '1 m')
