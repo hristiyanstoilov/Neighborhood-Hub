@@ -7,12 +7,17 @@ import { writeAuditLog } from '@/lib/audit'
 import { queryUserRsvp } from '@/lib/queries/events'
 import { isBlocked } from '@/lib/queries/blocks'
 import { createNotification } from '@/lib/create-notification'
+import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
+import { EVENT_RSVP_POINTS } from '@/lib/constants'
+import { uuidSchema } from '@/lib/schemas/skill'
+import { sendEventRsvpConfirmed } from '@/lib/email'
 
 // ─── POST /api/events/[id]/rsvp — attend ────────────────────────────────────
 
 export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const eventId = params.id
+    if (!uuidSchema.safeParse(eventId).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const event = await db.query.events.findFirst({ where: and(eq(events.id, eventId), isNull(events.deletedAt)) })
     if (!event) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     if (event.organizerId === user.sub) return NextResponse.json({ error: 'CANNOT_RSVP_OWN_EVENT' }, { status: 422 })
@@ -59,13 +64,34 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       return NextResponse.json({ error: 'EVENT_FULL' }, { status: 409 })
     }
 
-    // Notify organizer
+    // Award 1 point only on a brand-new RSVP, not on re-attending after cancel
+    const isNewRsvp = !existing
+    if (isNewRsvp) {
+      void awardPoints(user.sub, EVENT_RSVP_POINTS)
+        .then(() => checkAndAwardBadges(user.sub))
+        .catch((e) => console.error('[side-effect]', e))
+    } else {
+      void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
+    }
+
     void createNotification({
       userId: event.organizerId,
       type: 'event_new_rsvp',
       entityType: 'event',
       entityId: eventId,
     }).catch((e) => console.error('[side-effect]', e))
+
+    void sendEventRsvpConfirmed({ to: user.email, eventTitle: event.title, startsAt: event.startsAt })
+      .catch((e) => console.error('[side-effect]', e))
+
+    await writeAuditLog({
+      userId:    user.sub,
+      userEmail: user.email,
+      action:    existing ? 'update' : 'create',
+      entity:    'event_attendees',
+      entityId:  attendee.id,
+      ipAddress: getClientIp(req),
+    })
 
     return NextResponse.json({ data: attendee }, { status: 201 })
   } catch (err) {
@@ -81,6 +107,7 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
     const ip = getClientIp(req)
 
     const eventId = params.id
+    if (!uuidSchema.safeParse(eventId).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const [existing, event] = await Promise.all([
       queryUserRsvp(eventId, user.sub),
       db.query.events.findFirst({ where: and(eq(events.id, eventId), isNull(events.deletedAt)) }),
@@ -91,7 +118,7 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
 
     const [updated] = await db
       .update(eventAttendees)
-      .set({ status: 'cancelled' })
+      .set({ status: 'cancelled', updatedAt: new Date() })
       .where(eq(eventAttendees.id, existing.id))
       .returning()
 
