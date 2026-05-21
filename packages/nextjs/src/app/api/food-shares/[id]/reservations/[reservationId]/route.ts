@@ -5,8 +5,10 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { requireAuthWithRateLimit, getClientIp } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateFoodReservationSchema } from '@/lib/schemas/food'
+import { uuidSchema } from '@/lib/schemas/skill'
 import { queryFoodReservationUsage } from '@/lib/queries/food'
 import { createNotification } from '@/lib/create-notification'
+import { checkAndAwardBadges } from '@/lib/badges'
 import { sendFoodReservationApproved, sendFoodPickedUp } from '@/lib/email'
 
 type Ctx = { params: Promise<{ id: string; reservationId: string }> }
@@ -32,6 +34,9 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
 
     const foodShareId = params.id
     const reservationId = params.reservationId
+    if (!uuidSchema.safeParse(foodShareId).success || !uuidSchema.safeParse(reservationId).success) {
+      return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+    }
     const [foodShare, reservation, dbUser] = await Promise.all([
       db.query.foodShares.findFirst({ where: and(eq(foodShares.id, foodShareId), isNull(foodShares.deletedAt)) }),
       db.query.foodReservations.findFirst({ where: and(eq(foodReservations.id, reservationId), eq(foodReservations.foodShareId, foodShareId)) }),
@@ -180,6 +185,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
           foodTitle: foodShare.title,
         }).catch((e) => console.error('[side-effect]', e))
       }
+      void checkAndAwardBadges(foodShare.ownerId).catch((e) => console.error('[side-effect]', e))
     }
 
     await writeAuditLog({
