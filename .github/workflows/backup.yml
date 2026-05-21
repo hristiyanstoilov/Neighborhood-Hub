@@ -15,6 +15,7 @@ jobs:
       AWS_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_R2_SECRET_KEY }}
       R2_ENDPOINT: https://${{ secrets.CLOUDFLARE_R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
       R2_BUCKET: ${{ secrets.CLOUDFLARE_R2_BACKUP_BUCKET }}
+      R2_FILES_BUCKET: ${{ secrets.CLOUDFLARE_R2_FILES_BUCKET }}
 
     steps:
       - name: Install PostgreSQL client
@@ -90,3 +91,15 @@ jobs:
           | xargs -I{} aws s3 rm "s3://${R2_BUCKET}/monthly/{}" \
               --endpoint-url "${R2_ENDPOINT}" --region auto \
           || true
+
+      - name: Sync R2 files bucket to backup (weekly)
+        if: steps.vars.outputs.dow == '7' && env.R2_FILES_BUCKET != ''
+        continue-on-error: true
+        run: |
+          aws s3 sync \
+            "s3://${R2_FILES_BUCKET}/" \
+            "s3://${R2_BUCKET}/files/" \
+            --endpoint-url "${R2_ENDPOINT}" \
+            --region auto \
+            --delete \
+            --no-progress
