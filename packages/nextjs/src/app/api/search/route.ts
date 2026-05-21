@@ -262,6 +262,7 @@ export async function GET(req: NextRequest) {
           .where(and(
             sql`"food_shares"."search_vector" @@ plainto_tsquery('simple', ${q})`,
             isNull(foodShares.deletedAt),
+            eq(foodShares.status, 'available'),
             locationId ? eq(foodShares.locationId, locationId) : undefined,
           ))
           .orderBy(sql`${foodRankExpr} DESC`)
