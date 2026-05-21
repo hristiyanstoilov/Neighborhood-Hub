@@ -173,6 +173,7 @@ export default async function EventDetailPage({
             eventId={event!.id}
             organizerId={event!.organizerId}
             status={event!.status}
+            userId={currentUserId}
             initialRsvpStatus={rsvpStatus}
           />
 
