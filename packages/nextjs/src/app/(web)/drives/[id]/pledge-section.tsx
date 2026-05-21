@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { usePostHog } from 'posthog-js/react'
-import { useAuth } from '@/contexts/auth'
-import { apiFetch } from '@/lib/api'
 import { useToast } from '@/components/ui/toast'
+import { createPledgeAction, cancelPledgeAction } from './actions'
+import type { CreatePledgeState, CancelPledgeState } from './actions'
 
 interface Pledge {
   id: string
@@ -19,79 +19,70 @@ interface Pledge {
 
 interface Props {
   driveId: string
-  organizerId: string
   driveStatus: string
+  userId: string | null
+  isOrganizer: boolean
   initialPledge: { id: string; status: string; pledgeDescription: string } | null
   pledges: Pledge[]
 }
 
-export default function PledgeSection({ driveId, organizerId, driveStatus, initialPledge, pledges: initialPledges }: Props) {
-  const { user, loading } = useAuth()
+export default function PledgeSection({
+  driveId,
+  driveStatus,
+  userId,
+  isOrganizer,
+  initialPledge,
+  pledges,
+}: Props) {
   const posthog = usePostHog()
   const { showToast } = useToast()
   const t = useTranslations('drives')
-  const [pledge, setPledge] = useState(initialPledge)
-  const [pledges] = useState(initialPledges)
-  const [description, setDescription] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [formError, setFormError] = useState<string | null>(null)
 
-  if (loading) return null
+  // Seed from server render; updated optimistically by action effects
+  const [activePledge, setActivePledge] = useState(
+    initialPledge?.status === 'pledged'
+      ? { id: initialPledge.id, pledgeDescription: initialPledge.pledgeDescription }
+      : null
+  )
 
-  const isOrganizer = user?.id === organizerId
-  const isOpen = driveStatus === 'open'
+  // Initial state is always null so useEffect never fires on first render
+  const [createState, pledgeFormAction, isPledging] = useActionState<CreatePledgeState, FormData>(
+    createPledgeAction.bind(null, driveId),
+    null,
+  )
+  const [cancelState, cancelFormAction, isCancelling] = useActionState<CancelPledgeState, FormData>(
+    cancelPledgeAction.bind(null, driveId),
+    null,
+  )
 
-  async function handlePledge(e: React.FormEvent) {
-    e.preventDefault()
-    if (!description.trim()) { setFormError(t('errors.description_required')); return }
-    setFormError(null)
-    setBusy(true)
-    try {
-      const res = await apiFetch(`/api/drives/${driveId}/pledges`, {
-        method: 'POST',
-        body: JSON.stringify({ pledgeDescription: description.trim() }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        const msg: Record<string, string> = {
-          DRIVE_NOT_OPEN:          t('errors.drive_not_open'),
-          CANNOT_PLEDGE_OWN_DRIVE: t('errors.cannot_pledge_own'),
-          BLOCKED:                 t('errors.blocked'),
-          TOO_MANY_REQUESTS:       t('errors.too_many_requests'),
-        }
-        setFormError(msg[json.error] ?? t('errors.unexpected'))
-        return
-      }
-      setPledge({ id: json.data.id, status: 'pledged', pledgeDescription: description.trim() })
-      setDescription('')
+  // Only fires when the user actually submits the form (state changes from null)
+  useEffect(() => {
+    if (createState?.ok === true) {
+      setActivePledge({ id: createState.pledgeId, pledgeDescription: createState.pledgeDescription })
       showToast({ variant: 'success', title: t('pledge_success_title'), message: t('pledge_success_message') })
       posthog?.capture('drive_pledged', {})
-    } catch {
-      setFormError(t('errors.network'))
-    } finally {
-      setBusy(false)
     }
-  }
+  }, [createState])
 
-  async function handleCancel() {
-    if (!pledge) return
-    setBusy(true)
-    try {
-      const res = await apiFetch(`/api/drives/${driveId}/pledges/${pledge.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status: 'cancelled' }),
-      })
-      if (!res.ok) {
-        showToast({ variant: 'error', title: t('errors.unexpected'), message: t('errors.network') })
-        return
-      }
-      setPledge({ ...pledge, status: 'cancelled' })
+  useEffect(() => {
+    if (cancelState?.ok === true) {
+      setActivePledge(null)
       showToast({ variant: 'success', title: t('pledge_cancelled_title'), message: t('pledge_cancelled_message') })
-    } catch {
+    } else if (cancelState?.ok === false) {
       showToast({ variant: 'error', title: t('errors.unexpected'), message: t('errors.network') })
-    } finally {
-      setBusy(false)
     }
+  }, [cancelState])
+
+  const isOpen = driveStatus === 'open'
+  const createError = createState?.ok === false ? createState.error : null
+
+  const errorMessage: Record<string, string> = {
+    DRIVE_NOT_OPEN:          t('errors.drive_not_open'),
+    CANNOT_PLEDGE_OWN_DRIVE: t('errors.cannot_pledge_own'),
+    BLOCKED:                 t('errors.blocked'),
+    TOO_MANY_REQUESTS:       t('errors.too_many_requests'),
+    VALIDATION_ERROR:        t('errors.description_required'),
+    DEMO_USER_READ_ONLY:     t('errors.demo_read_only'),
   }
 
   return (
@@ -127,7 +118,7 @@ export default function PledgeSection({ driveId, organizerId, driveStatus, initi
       )}
 
       {/* CTA / form */}
-      {!user && (
+      {!userId && (
         <Link
           href={`/login?next=/drives/${driveId}`}
           className="block w-full text-center bg-green-700 text-white rounded-md py-2.5 text-sm font-medium hover:bg-green-800 transition-colors"
@@ -136,56 +127,59 @@ export default function PledgeSection({ driveId, organizerId, driveStatus, initi
         </Link>
       )}
 
-      {user && isOrganizer && (
+      {userId && isOrganizer && (
         <p className="text-center text-sm text-gray-400 py-2">{t('you_are_organizer')}</p>
       )}
 
-      {user && !isOrganizer && !isOpen && (
+      {userId && !isOrganizer && !isOpen && (
         <p className="text-center text-sm text-gray-400 py-2">{t('drive_closed')}</p>
       )}
 
-      {user && !isOrganizer && isOpen && (
+      {userId && !isOrganizer && isOpen && (
         <>
-          {pledge?.status === 'pledged' ? (
+          {activePledge ? (
             <div className="space-y-2">
               <div className="bg-green-50 border border-green-200 rounded-md px-4 py-3 text-sm">
                 <p className="font-medium text-green-800 mb-0.5">{t('your_pledge')}</p>
-                <p className="text-green-700">{pledge.pledgeDescription}</p>
+                <p className="text-green-700">{activePledge.pledgeDescription}</p>
               </div>
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={busy}
-                className="w-full border border-gray-300 text-gray-600 rounded-md py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors"
-              >
-                {busy ? t('cancelling') : t('cancel_pledge')}
-              </button>
+              <form action={cancelFormAction}>
+                <input type="hidden" name="pledgeId" value={activePledge.id} />
+                <button
+                  type="submit"
+                  disabled={isCancelling}
+                  className="w-full border border-gray-300 text-gray-600 rounded-md py-2 text-sm font-medium hover:bg-gray-50 disabled:opacity-50 active:scale-95 transition-all duration-75"
+                >
+                  {isCancelling ? t('cancelling') : t('cancel_pledge')}
+                </button>
+              </form>
             </div>
           ) : (
-            <form onSubmit={handlePledge} className="space-y-3">
+            <form action={pledgeFormAction} className="space-y-3">
               <div>
                 <label htmlFor="pledge-desc" className="block text-sm font-medium text-gray-700 mb-1">
-                  {pledge?.status === 'cancelled' ? t('update_pledge_label') : t('make_pledge_label')}
+                  {initialPledge?.status === 'cancelled' ? t('update_pledge_label') : t('make_pledge_label')}
                 </label>
                 <textarea
                   id="pledge-desc"
+                  name="pledgeDescription"
                   rows={2}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
                   maxLength={500}
                   className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
                   placeholder={t('pledge_placeholder')}
                 />
               </div>
-              {formError && (
-                <p role="alert" className="text-sm text-red-600">{formError}</p>
+              {createError && (
+                <p role="alert" className="text-sm text-red-600">
+                  {errorMessage[createError] ?? t('errors.unexpected')}
+                </p>
               )}
               <button
                 type="submit"
-                disabled={busy}
-                className="w-full bg-green-700 text-white rounded-md py-2.5 text-sm font-medium hover:bg-green-800 disabled:opacity-50 transition-colors"
+                disabled={isPledging}
+                className="w-full bg-green-700 text-white rounded-md py-2.5 text-sm font-medium hover:bg-green-800 disabled:opacity-50 active:scale-95 transition-all duration-75"
               >
-                {busy ? t('saving') : t('pledge_btn')}
+                {isPledging ? t('saving') : t('pledge_btn')}
               </button>
             </form>
           )}
