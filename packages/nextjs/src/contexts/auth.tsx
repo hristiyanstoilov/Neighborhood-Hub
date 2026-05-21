@@ -45,16 +45,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // On mount, try to restore session via refresh token cookie
   useEffect(() => {
     async function restore() {
-      const res = await fetch('/api/auth/refresh', {
-        method: 'POST',
-        credentials: 'include',
-      })
-      if (res.ok) {
-        const json = await res.json()
-        setAccessToken(json.data.accessToken)
-        await refreshUser()
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+        })
+        if (res.ok) {
+          const json = await res.json()
+          setAccessToken(json.data.accessToken)
+          await refreshUser()
+        }
+      } catch (err) {
+        console.error('[auth] restore failed:', err)
+      } finally {
+        setLoading(false)
       }
-      setLoading(false)
     }
     restore()
   }, [refreshUser])
