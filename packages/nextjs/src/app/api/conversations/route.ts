@@ -2,7 +2,7 @@
 import { and, count, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import { db } from '@/db'
 import { conversations, messages, profiles, users } from '@/db/schema'
-import { requireAuthWithRateLimit } from '@/lib/middleware'
+import { requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { DEFAULT_PROFILE_NAME } from '@/lib/constants'
 import { createConversationSchema } from '@/lib/schemas/dm'
 import { isBlocked } from '@/lib/queries/blocks'
@@ -90,7 +90,7 @@ export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user }) =
   }
 })
 
-export const POST = requireAuthWithRateLimit(async (req: NextRequest, { user }) => {
+export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user }) => {
   try {
     const body = await req.json().catch(() => null)
     if (body === null) return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 })
