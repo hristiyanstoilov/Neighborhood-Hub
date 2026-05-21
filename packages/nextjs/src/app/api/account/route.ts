@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import { db } from '@/db'
-import { users, refreshTokens } from '@/db/schema'
-import { eq } from 'drizzle-orm'
+import { users, refreshTokens, skillRequests, toolReservations, foodReservations } from '@/db/schema'
+import { and, eq, inArray, or } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 
@@ -36,7 +36,31 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user }
 
     const now = new Date()
 
-    // Soft-delete: mark account as deleted and revoke all refresh tokens
+    // Cancel pending/active reservations BEFORE soft-delete — if these fail the
+    // user still exists and can retry; reversing the order would leave counterparties
+    // with unreachable pending slots after the account is gone.
+    await db.update(skillRequests)
+      .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+      .where(and(
+        or(eq(skillRequests.userFromId, user.sub), eq(skillRequests.userToId, user.sub)),
+        inArray(skillRequests.status, ['pending', 'accepted'])
+      ))
+
+    await db.update(toolReservations)
+      .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+      .where(and(
+        or(eq(toolReservations.borrowerId, user.sub), eq(toolReservations.ownerId, user.sub)),
+        inArray(toolReservations.status, ['pending', 'approved'])
+      ))
+
+    await db.update(foodReservations)
+      .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+      .where(and(
+        or(eq(foodReservations.requesterId, user.sub), eq(foodReservations.ownerId, user.sub)),
+        inArray(foodReservations.status, ['pending', 'reserved'])
+      ))
+
+    // Soft-delete + revoke tokens last — point of no return
     await db.update(users).set({ deletedAt: now, updatedAt: now }).where(eq(users.id, user.sub))
     await db.delete(refreshTokens).where(eq(refreshTokens.userId, user.sub))
 
