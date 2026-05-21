@@ -46,7 +46,7 @@ export function SkillsClient({
         <h1 className="text-2xl font-bold">{t('title')}</h1>
         <Link
           href="/skills/new"
-          className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 transition-colors"
+          className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 active:scale-95 transition-all duration-75"
         >
           {t('offer_skill')}
         </Link>
