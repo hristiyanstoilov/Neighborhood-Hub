@@ -20,7 +20,7 @@ export function ToolsGrid({ tools }: ToolsGridProps) {
         <Link
           key={tool.id}
           href={`/tools/${tool.id}`}
-          className="block bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-green-400 hover:shadow-sm transition-all"
+          className="block bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-green-400 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150"
         >
           {tool.imageUrl && (
             <Image
