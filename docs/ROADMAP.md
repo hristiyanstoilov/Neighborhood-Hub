@@ -1,6 +1,6 @@
 # Neighborhood Hub – Roadmap
 
-> Last updated: 2026-05-21 (milestone review round 6: skill-request CAS guard actually applied — ROADMAP was a false positive, now fixed; re-pledge missing updatedAt+writeAuditLog fixed; DELETE RSVP missing updatedAt fixed; re-RSVP audit action corrected to 'update'; accept/reject also CAS-guarded; previous: round 5 Server Actions)
+> Last updated: 2026-05-21 (full documentation pass: SECURITY.md expanded, AGENTS.md i18n + Server Actions sections added, CHANGELOG.md P1 fixes, P3 security audit backlog added, packages/mobile/README.md + packages/nextjs/README.md created, docs/QA_REPORT_2026-05-21.md created; previous: round 6 CAS guards)
 
 ---
 
@@ -158,6 +158,21 @@ All 5 core modules complete and deployed.
 | Conversation list leaks blocked-user relationships | Privacy | Easy | Low | S | — | ✅ Done — `GET /api/conversations` now queries `userBlocks` for all other participants and filters blocked-user conversations from the response. |
 | Tool date-overlap: TOCTOU fix | Bug/Security | Hard | Med | L | — | ✅ Done — `POST /api/tool-reservations` now uses atomic `INSERT ... SELECT ... WHERE NOT EXISTS (overlap)` via `db.execute(sql\`...\`)`. No schema change required. Concurrent requests for same tool+dates now guaranteed to have only one succeed. |
 | Expiry notifications for auto-expired requests | UX/Feature | Easy | Low | M | — | ✅ Done — `POST /api/admin/expire-stale` fires `createNotification` for every expired row: `request_cancelled` (not `request_rejected`) for skill requests, `reservation_cancelled` for tools (borrower + owner), `food_reservation_cancelled` for food. |
+
+---
+
+### P3 – Security Audit Open Findings (from 2026-04-30 audit)
+
+> Full report: [`docs/SECURITY_AUDIT_2026-04-30.md`](SECURITY_AUDIT_2026-04-30.md)
+
+| Item | Type | Difficulty | Risk | Effort | Copilot | Description |
+|------|------|-----------|------|--------|---------|-------------|
+| H2: Forgot-password timing enumeration | Security | Easy | Med | S | ✅ | `forgot-password/route.ts` returns faster for non-existent emails (no DB write). Attacker can enumerate valid emails with 92%+ confidence. Fix: add `await new Promise(r => setTimeout(r, 150 + Math.random() * 100))` for non-matching emails to equalise response time. |
+| H3: Email verification token reuse | Security | Easy | Med | S | ✅ | `verify-email/route.ts` clears token AFTER the check. Race condition allows token replay if DB connection drops mid-update. Fix: use CAS `UPDATE WHERE id=X AND emailVerificationToken=T`, return `TOKEN_ALREADY_USED` if 0 rows updated. |
+| M1: Missing Content-Security-Policy header | Security | Easy | Low | S | ✅ | `next.config.ts` sets `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` but no `Content-Security-Policy`. Add restrictive CSP: `default-src 'self'; script-src 'self' 'nonce-{nonce}'; img-src 'self' data: *.r2.cloudflarestorage.com`. |
+| M3: Password reset token not single-use under concurrent requests | Security | Easy | Med | S | — | `reset-password/route.ts` reads token, validates, then clears. Two concurrent requests with same token both pass the validation check before either clears it. Fix: CAS `UPDATE WHERE resetToken=T AND resetTokenExpiresAt > NOW()`, return error if 0 rows. |
+| M4: X-Forwarded-For spoofable for rate limit bypass | Security | Easy | Low | S | — | `getClientIp()` reads `X-Forwarded-For` header directly. Attacker can spoof this header on non-Netlify requests to bypass IP-based rate limits. Mitigated on Netlify (trusted proxy sets real IP). Hardening: only trust first IP in chain, log discrepancies. |
+| M5: File upload — no server-side size enforcement at API layer | Security | Easy | Low | S | ✅ | `/api/upload/route.ts` validates MIME type but relies on client-side 5 MB check. Server should enforce `content-length` header check and reject if `> 5_242_880` bytes before streaming to R2. |
 
 ---
 
