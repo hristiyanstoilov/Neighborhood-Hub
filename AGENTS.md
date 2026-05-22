@@ -395,6 +395,28 @@ void awardPoints(userId, POINTS_CONSTANT)
 - TanStack Query key convention: use `src/lib/query-keys.ts` as the central registry; keys are always arrays starting with a domain string; user-scoped keys include `userId`; default config in `WebUIProvider` (`staleTime: 15_000`, `retry: 1`, `refetchOnWindowFocus: false`)
 - Status formatting: use helpers from `src/lib/format.ts` (`eventStatusClass`, `rsvpStatusClass`, `driveStatusClass`, `pledgeStatusClass`, `formatEventStatus`, `humanizeValue`) — do not add inline status color maps to screens
 
+### i18n (next-intl)
+- All user-facing strings live in `packages/nextjs/messages/en.json` and `messages/bg.json`
+- Server components: `const t = await getTranslations('namespace')` from `next-intl/server`
+- Client components: `const t = useTranslations('namespace')` — must be a Client Component
+- Landing page components accept translated strings as **props** from the parent `page.tsx` — never call `getTranslations()` inside a shared component; let the server page do it
+- Date formatting: use `getLocale()` from `next-intl/server` — never hardcode `'en-GB'` or `'bg-BG'`
+- i18n keys for errors must mirror server error codes exactly (e.g. `DEMO_USER_READ_ONLY`, `BLOCKED`) — add keys to both `en.json` and `bg.json` at the same time
+- Progress strings: use parameterised keys (`field_progress_value` with `{current}/{goal}`) — never interpolate inline
+- `common.*` namespace for reusable labels (filter, clear, submit, cancel, loading)
+
+### Server Actions
+- Server Actions live in `src/app/(web)/[module]/[id]/actions.ts` — one file per route segment
+- Auth: call `getActionUser()` from `lib/action-auth.ts` — reads `refresh_token` cookie, validates against DB (`isRevoked`, `expiresAt`, `deletedAt`, `lockedUntil`, `emailVerifiedAt`)
+- Demo user guard: check `user.email.toLowerCase() === DEMO_USER_EMAIL` immediately after `getActionUser()` — middleware only blocks REST routes, not Server Actions
+- `lib/action-auth.ts` must NOT have `'use server'` directive — it is a server-only utility, not a callable Action
+- Every Action file must have `'use server'` at the top
+- Every Action body needs an outer `try/catch` returning `{ ok: false, error: 'INTERNAL_ERROR' }` — unhandled throws produce generic error boundaries instead of typed state
+- Use separate state types per Action when success shapes differ (`CreatePledgeState` vs `CancelPledgeState`) — sharing one type forces ambiguous return values
+- Hidden `<input type="hidden">` values passed to DB need `uuidSchema.safeParse` — missing validation causes Postgres `invalid input syntax` 500
+- Wire to UI with `useActionState(action, null)` — initial state must always be `null`; non-null initial values cause effects to fire on mount
+- Error codes returned by Actions must all be present in the component's error map and in both `en.json`/`bg.json`
+
 ### Mobile (Expo 54)
 - Screens in `packages/mobile/app/(app)/` (authenticated) and `packages/mobile/app/(auth)/` (login/register)
 - Use Expo Router for navigation
