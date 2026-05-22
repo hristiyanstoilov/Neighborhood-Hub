@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { events, eventAttendees } from '@/db/schema'
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull, ne } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateEventSchema } from '@/lib/schemas/event'
+import { uuidSchema } from '@/lib/schemas/skill'
 import { queryEventById } from '@/lib/queries/events'
 import { createNotification } from '@/lib/create-notification'
 
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     if (!success) return NextResponse.json({ error: 'TOO_MANY_REQUESTS' }, { status: 429 })
 
     const { id } = await params
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const event = await queryEventById(id)
     if (!event) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     return NextResponse.json({ data: event })
@@ -36,6 +38,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     const ip = getClientIp(req)
 
     const id = params.id
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const event = await db.query.events.findFirst({ where: and(eq(events.id, id), isNull(events.deletedAt)) })
     if (!event) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     if (event.organizerId !== user.sub) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
@@ -70,7 +73,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
       const attendees = await db
         .select({ userId: eventAttendees.userId })
         .from(eventAttendees)
-        .where(and(eq(eventAttendees.eventId, id), eq(eventAttendees.status, 'attending')))
+        .where(and(eq(eventAttendees.eventId, id), eq(eventAttendees.status, 'attending'), ne(eventAttendees.userId, user.sub)))
 
       for (const attendee of attendees) {
         void createNotification({
@@ -98,14 +101,20 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
     const ip = getClientIp(req)
 
     const id = params.id
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const event = await db.query.events.findFirst({ where: and(eq(events.id, id), isNull(events.deletedAt)) })
     if (!event) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     if (event.organizerId !== user.sub) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
 
+    // Fetch attendees before delete so we know who to notify,
+    // but perform the delete first — notifications fire after the point of no return.
     const attendees = await db
       .select({ userId: eventAttendees.userId })
       .from(eventAttendees)
-      .where(and(eq(eventAttendees.eventId, id), eq(eventAttendees.status, 'attending')))
+      .where(and(eq(eventAttendees.eventId, id), eq(eventAttendees.status, 'attending'), ne(eventAttendees.userId, user.sub)))
+
+    await db.update(events).set({ deletedAt: new Date(), updatedAt: new Date() }).where(eq(events.id, id))
+    await writeAuditLog({ userId: user.sub, userEmail: user.email, action: 'delete', entity: 'events', entityId: id, ipAddress: ip })
 
     for (const attendee of attendees) {
       void createNotification({
@@ -115,9 +124,6 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
         entityId: id,
       }).catch((e) => console.error('[createNotification event_deleted]', e))
     }
-
-    await db.update(events).set({ deletedAt: new Date(), updatedAt: new Date() }).where(eq(events.id, id))
-    await writeAuditLog({ userId: user.sub, userEmail: user.email, action: 'delete', entity: 'events', entityId: id, ipAddress: ip })
 
     return NextResponse.json({ data: { success: true } })
   } catch (err) {
