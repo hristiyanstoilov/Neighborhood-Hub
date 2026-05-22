@@ -66,7 +66,7 @@ export default async function EventsPage({
         {isLoggedIn && (
           <Link
             href="/events/new"
-            className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 transition-colors"
+            className="bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-800 active:scale-95 transition-all duration-75"
           >
             {t('create_event')}
           </Link>
@@ -131,7 +131,7 @@ export default async function EventsPage({
             <Link
               key={event.id}
               href={`/events/${event.id}`}
-              className="block bg-white rounded-lg border border-gray-200 p-5 hover:border-green-300 hover:shadow-sm transition-all"
+              className="block bg-white rounded-lg border border-gray-200 p-5 hover:border-green-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150"
             >
               <div className="flex items-start justify-between gap-3 mb-2">
                 <h2 className="font-semibold text-gray-900 leading-snug line-clamp-2">{event.title}</h2>
