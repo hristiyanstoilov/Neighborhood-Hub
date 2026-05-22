@@ -4,6 +4,7 @@ import { foodShares, foodReservations } from '@/db/schema'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { createFoodReservationSchema } from '@/lib/schemas/food'
+import { uuidSchema } from '@/lib/schemas/skill'
 import { queryFoodReservations } from '@/lib/queries/food'
 import { isBlocked } from '@/lib/queries/blocks'
 import { createNotification } from '@/lib/create-notification'
@@ -14,14 +15,19 @@ type Ctx = { params: Promise<{ id: string }> }
 export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const foodShareId = params.id
+    if (!uuidSchema.safeParse(foodShareId).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const foodShare = await db.query.foodShares.findFirst({ where: and(eq(foodShares.id, foodShareId), isNull(foodShares.deletedAt)) })
     if (!foodShare) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
 
     const page = Math.max(1, Number(req.nextUrl.searchParams.get('page')) || 1)
     const limit = 100
     const canSeeAll = foodShare.ownerId === user.sub
-    const rows = await queryFoodReservations(foodShareId, { limit, offset: (page - 1) * limit })
-    return NextResponse.json({ data: canSeeAll ? rows : rows.filter((row) => row.requesterId === user.sub) })
+    const rows = await queryFoodReservations(foodShareId, {
+      limit,
+      offset: (page - 1) * limit,
+      requesterId: canSeeAll ? undefined : user.sub,
+    })
+    return NextResponse.json({ data: rows })
   } catch (err) {
     console.error('[GET /api/food-shares/[id]/reservations]', err)
     return NextResponse.json({ error: 'INTERNAL_ERROR' }, { status: 500 })
@@ -31,6 +37,7 @@ export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user, par
 export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const foodShareId = params.id
+    if (!uuidSchema.safeParse(foodShareId).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const foodShare = await db.query.foodShares.findFirst({ where: and(eq(foodShares.id, foodShareId), isNull(foodShares.deletedAt)) })
     if (!foodShare) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     if (foodShare.ownerId === user.sub) return NextResponse.json({ error: 'CANNOT_RESERVE_OWN_FOOD' }, { status: 422 })
