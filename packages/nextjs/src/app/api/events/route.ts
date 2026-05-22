@@ -8,6 +8,7 @@ import { writeAuditLog } from '@/lib/audit'
 import { createEventSchema, listEventsSchema } from '@/lib/schemas/event'
 import { buildEventConditions, queryEvents } from '@/lib/queries/events'
 import { createFeedEvent } from '@/lib/create-feed-event'
+import { checkAndAwardBadges } from '@/lib/badges'
 
 // ─── GET /api/events — public listing ───────────────────────────────────────
 
@@ -86,6 +87,8 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       targetTitle: event.title,
       targetUrl:  `/events/${event.id}`,
     }).catch((e) => console.error('[side-effect]', e))
+
+    void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
 
     return NextResponse.json({ data: event }, { status: 201 })
   } catch (err) {
