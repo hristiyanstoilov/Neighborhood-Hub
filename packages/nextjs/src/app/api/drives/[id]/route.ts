@@ -6,6 +6,7 @@ import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateDriveSchema } from '@/lib/schemas/drive'
+import { uuidSchema } from '@/lib/schemas/skill'
 import { queryDriveById } from '@/lib/queries/drives'
 import { createNotification } from '@/lib/create-notification'
 
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     if (!success) return NextResponse.json({ error: 'TOO_MANY_REQUESTS' }, { status: 429 })
 
     const { id } = await params
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const drive = await queryDriveById(id)
     if (!drive) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     return NextResponse.json({ data: drive })
@@ -36,6 +38,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     const ip = getClientIp(req)
 
     const id = params.id
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const drive = await db.query.communityDrives.findFirst({
       where: and(eq(communityDrives.id, id), isNull(communityDrives.deletedAt)),
     })
@@ -88,6 +91,7 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
     const ip = getClientIp(req)
 
     const id = params.id
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const drive = await db.query.communityDrives.findFirst({
       where: and(eq(communityDrives.id, id), isNull(communityDrives.deletedAt)),
     })
@@ -99,7 +103,7 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
       .from(drivePledges)
       .where(and(eq(drivePledges.driveId, id), eq(drivePledges.status, 'pledged')))
 
-    await db.update(communityDrives).set({ deletedAt: new Date() }).where(eq(communityDrives.id, id))
+    await db.update(communityDrives).set({ deletedAt: new Date(), updatedAt: new Date() }).where(eq(communityDrives.id, id))
 
     for (const p of pledgers) {
       void createNotification({
