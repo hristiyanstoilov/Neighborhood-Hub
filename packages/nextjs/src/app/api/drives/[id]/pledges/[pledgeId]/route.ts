@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
-import { communityDrives, drivePledges } from '@/db/schema'
+import { communityDrives, drivePledges, users } from '@/db/schema'
 import { and, eq, isNull } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updatePledgeSchema } from '@/lib/schemas/drive'
+import { uuidSchema } from '@/lib/schemas/skill'
 import { createNotification } from '@/lib/create-notification'
+import { sendDrivePledgeFulfilled } from '@/lib/email'
 
 // ─── PATCH /api/drives/[id]/pledges/[pledgeId] ──────────────────────────────
 // Organizer: mark fulfilled
@@ -17,6 +19,9 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
 
     const driveId = params.id
     const pledgeId = params.pledgeId
+    if (!uuidSchema.safeParse(driveId).success || !uuidSchema.safeParse(pledgeId).success) {
+      return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+    }
 
     const drive = await db.query.communityDrives.findFirst({
       where: and(eq(communityDrives.id, driveId), isNull(communityDrives.deletedAt)),
@@ -52,7 +57,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
 
     const [updated] = await db
       .update(drivePledges)
-      .set({ status })
+      .set({ status, updatedAt: new Date() })
       .where(eq(drivePledges.id, pledgeId))
       .returning()
 
@@ -63,6 +68,12 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
         entityType: 'community_drive',
         entityId: driveId,
       }).catch((e) => console.error('[side-effect]', e))
+
+      void db.select({ email: users.email }).from(users).where(eq(users.id, pledge.userId)).limit(1)
+        .then(([u]) => {
+          if (u) return sendDrivePledgeFulfilled({ to: u.email, driveTitle: drive.title })
+        })
+        .catch((e) => console.error('[side-effect]', e))
     }
 
     if (status === 'cancelled') {
