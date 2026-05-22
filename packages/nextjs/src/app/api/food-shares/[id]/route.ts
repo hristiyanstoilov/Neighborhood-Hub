@@ -6,6 +6,7 @@ import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateFoodShareSchema } from '@/lib/schemas/food'
+import { uuidSchema } from '@/lib/schemas/skill'
 import { queryFoodShareById } from '@/lib/queries/food'
 import { createNotification } from '@/lib/create-notification'
 
@@ -18,6 +19,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     if (!success) return NextResponse.json({ error: 'TOO_MANY_REQUESTS' }, { status: 429 })
 
     const { id } = await params
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const foodShare = await queryFoodShareById(id)
     if (!foodShare) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     return NextResponse.json({ data: foodShare })
@@ -32,6 +34,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     const ip = getClientIp(req)
 
     const id = params.id
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const foodShare = await db.query.foodShares.findFirst({ where: and(eq(foodShares.id, id), isNull(foodShares.deletedAt)) })
     if (!foodShare) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     if (foodShare.ownerId !== user.sub) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
@@ -64,6 +67,7 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
     const ip = getClientIp(req)
 
     const id = params.id
+    if (!uuidSchema.safeParse(id).success) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     const foodShare = await db.query.foodShares.findFirst({ where: and(eq(foodShares.id, id), isNull(foodShares.deletedAt)) })
     if (!foodShare) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     if (foodShare.ownerId !== user.sub) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
@@ -76,7 +80,7 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
         inArray(foodReservations.status, ['pending', 'reserved']),
       ))
 
-    await db.update(foodShares).set({ deletedAt: new Date() }).where(and(eq(foodShares.id, id), eq(foodShares.ownerId, user.sub)))
+    await db.update(foodShares).set({ deletedAt: new Date(), updatedAt: new Date() }).where(and(eq(foodShares.id, id), eq(foodShares.ownerId, user.sub)))
 
     for (const r of activeReservations) {
       void createNotification({
