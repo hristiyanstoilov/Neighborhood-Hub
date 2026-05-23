@@ -83,7 +83,7 @@ export default function RadarScreen() {
   }
 
   const locations = locationsQuery.data ?? []
-  const markers   = markersQuery.data ?? []
+  const markers   = markersQuery.isError ? [] : (markersQuery.data ?? [])
 
   const totalSkills = locations.reduce((sum, l) => sum + l.skillCount, 0)
   const activeCount = locations.filter((l) => l.skillCount > 0).length
@@ -98,6 +98,15 @@ export default function RadarScreen() {
           <Text style={styles.statsNum}>{activeCount}</Text> neighborhoods
         </Text>
       </View>
+
+      {markersQuery.isError && (
+        <View style={styles.markersError}>
+          <Text style={styles.markersErrorText}>Listings unavailable — </Text>
+          <TouchableOpacity onPress={() => void markersQuery.refetch()}>
+            <Text style={[styles.markersErrorText, { textDecorationLine: 'underline' }]}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       <MapView
         style={styles.map}
@@ -150,8 +159,9 @@ export default function RadarScreen() {
           <Marker
             key={`${m.type}-${m.id}`}
             coordinate={{ latitude: m.lat, longitude: m.lng }}
-            pinColor={PIN_COLOR[m.type]}
           >
+            {/* Custom pin: cross-platform color (pinColor is iOS-only on react-native-maps) */}
+            <View style={[styles.pin, { backgroundColor: PIN_COLOR[m.type] }]} />
             <Callout>
               <View style={styles.callout}>
                 <Text style={styles.calloutNeighborhood}>{m.title}</Text>
@@ -185,6 +195,13 @@ export default function RadarScreen() {
 }
 
 const styles = StyleSheet.create({
+  pin: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
   container: {
     flex: 1,
     backgroundColor: mobileTheme.colors.canvas,
@@ -195,6 +212,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: mobileTheme.colors.canvas,
     padding: 24,
+  },
+  markersError: {
+    flexDirection: 'row',
+    backgroundColor: '#fef3c7',
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  markersErrorText: {
+    fontSize: 12,
+    color: '#92400e',
   },
   statsBar: {
     backgroundColor: mobileTheme.colors.surface,
