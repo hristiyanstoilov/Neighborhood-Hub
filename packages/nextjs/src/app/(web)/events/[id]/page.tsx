@@ -7,11 +7,13 @@ import { queryEventById, queryUserRsvp } from '@/services/events'
 import { queryUserByRefreshToken } from '@/services/admin'
 import RsvpButton from './rsvp-button'
 import { FlagButton } from '@/components/ui/flag-button'
+import { uuidSchema } from '@/lib/schemas/skill'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidSchema.safeParse(id).success) return {}
   try {
     const event = await queryEventById(id)
     if (!event) return {}
@@ -41,6 +43,7 @@ export default async function EventDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
+  if (!uuidSchema.safeParse(id).success) notFound()
   const [t, locale] = await Promise.all([getTranslations('events'), getLocale()])
 
   let event = null

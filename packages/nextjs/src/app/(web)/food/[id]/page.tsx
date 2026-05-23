@@ -2,15 +2,17 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { getTranslations } from 'next-intl/server'
+import { getTranslations, getLocale } from 'next-intl/server'
 import { queryFoodShareById, queryFoodReservations, queryUserFoodReservation } from '@/services/food'
 import { queryUserByRefreshToken } from '@/services/admin'
 import ReservationSection from './reservation-section'
+import { uuidSchema } from '@/lib/schemas/skill'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  if (!uuidSchema.safeParse(id).success) return {}
   try {
     const foodShare = await queryFoodShareById(id)
     if (!foodShare) return {}
@@ -29,14 +31,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   }
 }
 
-function formatDate(value: Date | null) {
+function formatDate(value: Date | null, locale: string) {
   if (!value) return null
-  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 export default async function FoodDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const t = await getTranslations('food')
+  if (!uuidSchema.safeParse(id).success) notFound()
+  const [t, locale] = await Promise.all([getTranslations('food'), getLocale()])
 
   let foodShare = null
   let fetchError = false
@@ -147,7 +150,7 @@ export default async function FoodDetailPage({ params }: { params: Promise<{ id:
             {foodShare!.availableUntil && (
               <div>
                 <dt className="text-gray-400 text-xs uppercase tracking-wide mb-0.5">{t('field_available_until')}</dt>
-                <dd className="font-medium">{formatDate(foodShare!.availableUntil)}</dd>
+                <dd className="font-medium">{formatDate(foodShare!.availableUntil, locale)}</dd>
               </div>
             )}
             <div>
