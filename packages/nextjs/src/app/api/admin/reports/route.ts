@@ -146,7 +146,7 @@ export const PATCH = requireAdmin(async (req: NextRequest, { user }) => {
       }
       case 'user':
         // Effective ban — lock until far future
-        await db.update(users).set({ lockedUntil: new Date('2099-01-01') }).where(eq(users.id, targetId))
+        await db.update(users).set({ lockedUntil: new Date('2099-01-01'), updatedAt: now }).where(eq(users.id, targetId))
         break
       case 'message':
         await db.update(messages).set({ body: '[removed by admin]' }).where(eq(messages.id, targetId))
