@@ -29,6 +29,7 @@ export const updateDriveSchema = z.object({
 export const listDrivesSchema = z.object({
   status:    z.enum(['open', 'completed', 'cancelled']).optional(),
   driveType: z.enum(['items', 'money', 'food', 'other', 'volunteer']).optional(),
+  search:    z.string().max(100).optional(),
   limit:     z.coerce.number().int().min(1).max(50).default(PAGINATION_DEFAULTS.defaultPageSize),
   page:      z.coerce.number().int().min(1).default(PAGINATION_DEFAULTS.defaultPage),
 })
