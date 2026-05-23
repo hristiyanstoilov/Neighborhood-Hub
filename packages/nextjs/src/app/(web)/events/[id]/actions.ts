@@ -12,6 +12,7 @@ import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
 import { EVENT_RSVP_POINTS, DEMO_USER_EMAIL } from '@/lib/constants'
 import { getActionUser } from '@/lib/action-auth'
 import { writeAuditLog } from '@/lib/audit'
+import { uuidSchema } from '@/lib/schemas/skill'
 
 export type RsvpActionState =
   | null
@@ -24,6 +25,8 @@ export async function rsvpAction(
   _formData: FormData,
 ): Promise<RsvpActionState> {
   try {
+    if (!uuidSchema.safeParse(eventId).success) return { ok: false, error: 'NOT_FOUND' }
+
     const user = await getActionUser()
     if (!user) return { ok: false, error: 'UNAUTHORIZED' }
     if (user.email.toLowerCase() === DEMO_USER_EMAIL) return { ok: false, error: 'DEMO_USER_READ_ONLY' }
@@ -95,6 +98,8 @@ export async function cancelRsvpAction(
   _formData: FormData,
 ): Promise<RsvpActionState> {
   try {
+    if (!uuidSchema.safeParse(eventId).success) return { ok: false, error: 'NOT_FOUND' }
+
     const user = await getActionUser()
     if (!user) return { ok: false, error: 'UNAUTHORIZED' }
     if (user.email.toLowerCase() === DEMO_USER_EMAIL) return { ok: false, error: 'DEMO_USER_READ_ONLY' }

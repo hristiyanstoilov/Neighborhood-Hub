@@ -43,7 +43,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     ])
 
     if (!foodShare || !reservation) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
-    if (!dbUser || dbUser.deletedAt) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
+    if (!dbUser || dbUser.deletedAt || (dbUser.lockedUntil && dbUser.lockedUntil > new Date())) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
 
     const isOwner = foodShare.ownerId === user.sub
     const isRequester = reservation.requesterId === user.sub
