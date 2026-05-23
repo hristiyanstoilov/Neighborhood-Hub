@@ -2,7 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { getTranslations } from 'next-intl/server'
+import { getTranslations, getLocale } from 'next-intl/server'
 import { queryEventById, queryUserRsvp } from '@/services/events'
 import { queryUserByRefreshToken } from '@/services/admin'
 import RsvpButton from './rsvp-button'
@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   } catch { return {} }
 }
 
-function formatDate(d: Date) {
-  return new Date(d).toLocaleDateString('en-GB', {
+function formatDate(d: Date, locale: string) {
+  return new Date(d).toLocaleDateString(locale, {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   })
@@ -41,7 +41,7 @@ export default async function EventDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const t = await getTranslations('events')
+  const [t, locale] = await Promise.all([getTranslations('events'), getLocale()])
 
   let event = null
   let fetchError = false
@@ -122,12 +122,12 @@ export default async function EventDetailPage({
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm mb-6">
             <div>
               <dt className="text-gray-400 text-xs uppercase tracking-wide mb-0.5">{t('field_starts')}</dt>
-              <dd className="font-medium">{formatDate(event!.startsAt)}</dd>
+              <dd className="font-medium">{formatDate(event!.startsAt, locale)}</dd>
             </div>
             {event!.endsAt && (
               <div>
                 <dt className="text-gray-400 text-xs uppercase tracking-wide mb-0.5">{t('field_ends')}</dt>
-                <dd className="font-medium">{formatDate(event!.endsAt)}</dd>
+                <dd className="font-medium">{formatDate(event!.endsAt, locale)}</dd>
               </div>
             )}
             {(event!.locationNeighborhood || event!.address) && (
