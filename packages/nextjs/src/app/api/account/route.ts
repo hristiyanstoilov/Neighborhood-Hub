@@ -6,6 +6,7 @@ import { users, refreshTokens, skillRequests, toolReservations, foodReservations
 import { and, eq, inArray, or } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
+import { createNotification } from '@/lib/create-notification'
 
 const deleteAccountSchema = z.object({
   password: z.string().min(1),
@@ -39,26 +40,42 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user }
     // Cancel pending/active reservations BEFORE soft-delete — if these fail the
     // user still exists and can retry; reversing the order would leave counterparties
     // with unreachable pending slots after the account is gone.
-    await db.update(skillRequests)
+    const cancelledSkills = await db.update(skillRequests)
       .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
       .where(and(
         or(eq(skillRequests.userFromId, user.sub), eq(skillRequests.userToId, user.sub)),
         inArray(skillRequests.status, ['pending', 'accepted'])
       ))
+      .returning({ id: skillRequests.id, userFromId: skillRequests.userFromId, userToId: skillRequests.userToId })
 
-    await db.update(toolReservations)
+    const cancelledTools = await db.update(toolReservations)
       .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
       .where(and(
         or(eq(toolReservations.borrowerId, user.sub), eq(toolReservations.ownerId, user.sub)),
         inArray(toolReservations.status, ['pending', 'approved'])
       ))
+      .returning({ id: toolReservations.id, ownerId: toolReservations.ownerId, borrowerId: toolReservations.borrowerId })
 
-    await db.update(foodReservations)
+    const cancelledFood = await db.update(foodReservations)
       .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
       .where(and(
         or(eq(foodReservations.requesterId, user.sub), eq(foodReservations.ownerId, user.sub)),
         inArray(foodReservations.status, ['pending', 'reserved'])
       ))
+      .returning({ id: foodReservations.id, ownerId: foodReservations.ownerId, requesterId: foodReservations.requesterId })
+
+    for (const sr of cancelledSkills) {
+      const counterparty = sr.userFromId === user.sub ? sr.userToId : sr.userFromId
+      void createNotification({ userId: counterparty, type: 'request_cancelled', entityType: 'skill_request', entityId: sr.id }).catch((e) => console.error('[side-effect]', e))
+    }
+    for (const tr of cancelledTools) {
+      const counterparty = tr.borrowerId === user.sub ? tr.ownerId : tr.borrowerId
+      void createNotification({ userId: counterparty, type: 'reservation_cancelled', entityType: 'tool_reservation', entityId: tr.id }).catch((e) => console.error('[side-effect]', e))
+    }
+    for (const fr of cancelledFood) {
+      const counterparty = fr.requesterId === user.sub ? fr.ownerId : fr.requesterId
+      void createNotification({ userId: counterparty, type: 'food_reservation_cancelled', entityType: 'food_reservation', entityId: fr.id }).catch((e) => console.error('[side-effect]', e))
+    }
 
     // Soft-delete + revoke tokens last — point of no return
     await db.update(users).set({ deletedAt: now, updatedAt: now }).where(eq(users.id, user.sub))

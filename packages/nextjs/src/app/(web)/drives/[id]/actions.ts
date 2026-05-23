@@ -58,11 +58,18 @@ export async function createPledgeAction(
     }
 
     if (existing) {
+      // CAS guard prevents double awardPoints when two re-pledge clicks race
       const [updated] = await db
         .update(drivePledges)
         .set({ status: 'pledged', pledgeDescription: parsed.data.pledgeDescription, updatedAt: new Date() })
-        .where(eq(drivePledges.id, existing.id))
+        .where(and(eq(drivePledges.id, existing.id), eq(drivePledges.status, 'cancelled')))
         .returning()
+
+      if (!updated) {
+        const current = await queryUserPledge(driveId, user.id)
+        if (current) return { ok: true, pledgeId: current.id, pledgeDescription: current.pledgeDescription }
+        return { ok: false, error: 'INTERNAL_ERROR' }
+      }
 
       void awardPoints(user.id, DRIVE_PLEDGE_POINTS)
         .then(() => checkAndAwardBadges(user.id))

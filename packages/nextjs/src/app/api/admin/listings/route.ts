@@ -34,19 +34,19 @@ export const DELETE = requireAdmin(async (req: NextRequest, { user }) => {
     let deleted = false
 
     if (type === 'skill') {
-      const [row] = await db.update(skills).set({ deletedAt: now }).where(eq(skills.id, id)).returning()
+      const [row] = await db.update(skills).set({ deletedAt: now, updatedAt: now }).where(eq(skills.id, id)).returning()
       deleted = !!row
     } else if (type === 'tool') {
-      const [row] = await db.update(tools).set({ deletedAt: now }).where(eq(tools.id, id)).returning()
+      const [row] = await db.update(tools).set({ deletedAt: now, updatedAt: now }).where(eq(tools.id, id)).returning()
       deleted = !!row
     } else if (type === 'event') {
-      const [row] = await db.update(events).set({ deletedAt: now, status: 'cancelled' }).where(eq(events.id, id)).returning()
+      const [row] = await db.update(events).set({ deletedAt: now, status: 'cancelled', updatedAt: now }).where(eq(events.id, id)).returning()
       deleted = !!row
     } else if (type === 'drive') {
-      const [row] = await db.update(communityDrives).set({ deletedAt: now }).where(eq(communityDrives.id, id)).returning()
+      const [row] = await db.update(communityDrives).set({ deletedAt: now, updatedAt: now }).where(eq(communityDrives.id, id)).returning()
       deleted = !!row
     } else if (type === 'food') {
-      const [row] = await db.update(foodShares).set({ deletedAt: now, status: 'cancelled' }).where(eq(foodShares.id, id)).returning()
+      const [row] = await db.update(foodShares).set({ deletedAt: now, status: 'cancelled', updatedAt: now }).where(eq(foodShares.id, id)).returning()
       deleted = !!row
     }
 

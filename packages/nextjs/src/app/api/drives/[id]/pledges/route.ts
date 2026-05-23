@@ -69,12 +69,20 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
     }
 
     if (existing) {
-      // Re-pledging after cancelling — update description + status
+      // Re-pledging after cancelling — update description + status.
+      // CAS guard (AND status='cancelled') prevents double awardPoints on concurrent re-pledges.
       const [updated] = await db
         .update(drivePledges)
         .set({ status: 'pledged', pledgeDescription: parsed.data.pledgeDescription, updatedAt: new Date() })
-        .where(eq(drivePledges.id, existing.id))
+        .where(and(eq(drivePledges.id, existing.id), eq(drivePledges.status, 'cancelled')))
         .returning()
+
+      if (!updated) {
+        // Concurrent request already re-pledged — return current state idempotently
+        const current = await queryUserPledge(driveId, user.sub)
+        if (current) return NextResponse.json({ data: current })
+        return NextResponse.json({ error: 'CONFLICT' }, { status: 409 })
+      }
 
       void awardPoints(user.sub, DRIVE_PLEDGE_POINTS)
         .then(() => checkAndAwardBadges(user.sub))
