@@ -4,7 +4,7 @@ import { db } from '@/db'
 import { foodReservations, profiles, ratings, skillRequests, toolReservations } from '@/db/schema'
 import { searchPublicRatelimit } from '@/lib/ratelimit'
 import { createRatingSchema, listRatingsQuerySchema, type RatingContextType } from '@/lib/schemas/rating'
-import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { isUniqueViolation } from '@/lib/db-errors'
 import { checkAndAwardBadges } from '@/lib/badges'
@@ -48,7 +48,7 @@ async function getContextParticipants(contextType: RatingContextType, contextId:
   }
 }
 
-export const POST = requireAuthWithRateLimit(async (req: NextRequest, { user }) => {
+export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user }) => {
   try {
     const body = await req.json().catch(() => null)
     if (body === null) return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 })

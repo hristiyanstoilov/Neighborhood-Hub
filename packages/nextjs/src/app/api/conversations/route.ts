@@ -2,7 +2,8 @@
 import { and, count, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import { db } from '@/db'
 import { conversations, messages, profiles, users } from '@/db/schema'
-import { requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
+import { writeAuditLog } from '@/lib/audit'
 import { DEFAULT_PROFILE_NAME } from '@/lib/constants'
 import { createConversationSchema } from '@/lib/schemas/dm'
 import { isBlocked } from '@/services/blocks'
@@ -123,6 +124,14 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       .returning({ id: conversations.id })
 
     if (created) {
+      await writeAuditLog({
+        userId: user.sub,
+        userEmail: user.email,
+        action: 'create',
+        entity: 'conversations',
+        entityId: created.id,
+        ipAddress: getClientIp(req) ?? undefined,
+      })
       return NextResponse.json({ data: { conversationId: created.id } }, { status: 201 })
     }
 
