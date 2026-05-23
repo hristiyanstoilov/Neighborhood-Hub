@@ -8,7 +8,8 @@ import { updateFoodReservationSchema } from '@/lib/schemas/food'
 import { uuidSchema } from '@/lib/schemas/skill'
 import { queryFoodReservationUsage } from '@/services/food'
 import { createNotification } from '@/lib/create-notification'
-import { checkAndAwardBadges } from '@/lib/badges'
+import { checkAndAwardBadges, awardPoints } from '@/lib/badges'
+import { FOOD_PICKUP_POINTS } from '@/lib/constants'
 import { sendFoodReservationApproved, sendFoodPickedUp } from '@/lib/email'
 
 type Ctx = { params: Promise<{ id: string; reservationId: string }> }
@@ -17,13 +18,11 @@ async function syncFoodShareStatus(foodShareId: string, quantity: number) {
   const { activeCount, pickedUpCount } = await queryFoodReservationUsage(foodShareId)
 
   const nextStatus =
-    activeCount === 0
-      ? 'available'
-      : pickedUpCount >= quantity
-        ? 'picked_up'
-        : activeCount >= quantity
-          ? 'reserved'
-          : 'available'
+    pickedUpCount >= quantity
+      ? 'picked_up'
+      : (activeCount + pickedUpCount) >= quantity
+        ? 'reserved'
+        : 'available'
 
   await db.update(foodShares).set({ status: nextStatus, updatedAt: new Date() }).where(eq(foodShares.id, foodShareId))
 }
@@ -110,7 +109,9 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
               AND status IN ('reserved', 'picked_up')
             ) < ${foodShare.quantity}`
           )
-        : eq(foodReservations.id, reservationId)
+        : parsed.data.action === 'picked_up'
+          ? and(eq(foodReservations.id, reservationId), eq(foodReservations.status, 'reserved'))
+          : eq(foodReservations.id, reservationId)
 
     const [updated] = await db.update(foodReservations).set(updates).where(whereClause).returning()
 
@@ -185,7 +186,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
           foodTitle: foodShare.title,
         }).catch((e) => console.error('[side-effect]', e))
       }
-      void checkAndAwardBadges(foodShare.ownerId).catch((e) => console.error('[side-effect]', e))
+      void awardPoints(foodShare.ownerId, FOOD_PICKUP_POINTS).then(() => checkAndAwardBadges(foodShare.ownerId)).catch((e) => console.error('[side-effect]', e))
     }
 
     await writeAuditLog({
