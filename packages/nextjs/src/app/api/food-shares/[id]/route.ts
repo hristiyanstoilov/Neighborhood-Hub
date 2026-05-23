@@ -80,6 +80,17 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
         inArray(foodReservations.status, ['pending', 'reserved']),
       ))
 
+    // Cancel active reservations atomically before soft-deleting the share
+    if (activeReservations.length > 0) {
+      await db
+        .update(foodReservations)
+        .set({ status: 'cancelled', updatedAt: new Date() })
+        .where(and(
+          eq(foodReservations.foodShareId, id),
+          inArray(foodReservations.status, ['pending', 'reserved']),
+        ))
+    }
+
     await db.update(foodShares).set({ deletedAt: new Date(), updatedAt: new Date() }).where(and(eq(foodShares.id, id), eq(foodShares.ownerId, user.sub)))
 
     for (const r of activeReservations) {
