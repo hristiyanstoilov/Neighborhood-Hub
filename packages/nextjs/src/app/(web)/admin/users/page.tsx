@@ -1,11 +1,13 @@
+import { cookies } from 'next/headers'
 import { db } from '@/db'
 import { users, profiles } from '@/db/schema'
-import { eq, desc } from 'drizzle-orm'
+import { eq, desc, ilike, or, and, SQL } from 'drizzle-orm'
 import UserActions from './user-actions'
 import { AdminPageHeader } from '../_components/admin-page-header'
 import { AdminPagination } from '../_components/admin-pagination'
 import { AdminState } from '../_components/admin-state'
 import { formatDate } from '@/lib/format'
+import { queryUserByRefreshToken } from '@/lib/queries/admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,15 +28,30 @@ type UserRow = {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>
+  searchParams: Promise<{ page?: string; search?: string; role?: string }>
 }) {
-  const { page: rawPage } = await searchParams
+  const { page: rawPage, search = '', role: roleFilter } = await searchParams
   const page = Math.max(1, parseInt(rawPage ?? '1', 10) || 1)
+  const safeRole = roleFilter === 'admin' || roleFilter === 'user' ? roleFilter : undefined
+
+  const cookieStore = await cookies()
+  const refreshToken = cookieStore.get('refresh_token')?.value
+  const currentAdmin = refreshToken ? await queryUserByRefreshToken(refreshToken) : null
+  const currentAdminId = currentAdmin?.id ?? null
 
   let rows: UserRow[] = []
   let fetchError = false
 
   try {
+    const conditions: SQL[] = []
+    if (search) {
+      const pattern = `%${search}%`
+      conditions.push(or(ilike(users.email, pattern), ilike(profiles.name, pattern))!)
+    }
+    if (safeRole) {
+      conditions.push(eq(users.role, safeRole))
+    }
+
     rows = await db
       .select({
         id: users.id,
@@ -49,6 +66,7 @@ export default async function AdminUsersPage({
       })
       .from(users)
       .leftJoin(profiles, eq(profiles.userId, users.id))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
       .orderBy(desc(users.createdAt))
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE)
@@ -60,6 +78,11 @@ export default async function AdminUsersPage({
 
   function isLocked(row: UserRow) {
     return row.lockedUntil != null && new Date(row.lockedUntil) > new Date()
+  }
+
+  const filterHref = (extra: Record<string, string>) => {
+    const p = new URLSearchParams({ ...(search ? { search } : {}), ...(safeRole ? { role: safeRole } : {}), ...extra })
+    return `/admin/users?${p.toString()}`
   }
 
   if (fetchError) {
@@ -74,6 +97,40 @@ export default async function AdminUsersPage({
   return (
     <div>
       <AdminPageHeader title="Users" />
+
+      {/* Search + filter bar */}
+      <form method="GET" className="flex gap-2 mb-4">
+        <input
+          type="text"
+          name="search"
+          defaultValue={search}
+          placeholder="Search by email or name…"
+          className="flex-1 border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <select
+          name="role"
+          defaultValue={safeRole ?? ''}
+          className="border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          <option value="">All roles</option>
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button
+          type="submit"
+          className="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700 active:scale-95 transition-all duration-75"
+        >
+          Filter
+        </button>
+        {(search || safeRole) && (
+          <a
+            href="/admin/users"
+            className="border border-gray-300 text-gray-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-gray-50 active:scale-95 transition-all duration-75"
+          >
+            Clear
+          </a>
+        )}
+      </form>
 
       <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
         <table className="w-full text-sm">
@@ -117,12 +174,15 @@ export default async function AdminUsersPage({
                 </td>
                 <td className="px-4 py-3 text-xs text-gray-500">{formatDate(row.createdAt)}</td>
                 <td className="px-4 py-3">
-                  {!row.deletedAt && (
+                  {!row.deletedAt && row.id !== currentAdminId && (
                     <UserActions
                       userId={row.id}
                       currentRole={row.role}
                       isLocked={isLocked(row)}
                     />
+                  )}
+                  {!row.deletedAt && row.id === currentAdminId && (
+                    <span className="text-xs text-gray-400 italic">You</span>
                   )}
                 </td>
               </tr>
@@ -139,8 +199,8 @@ export default async function AdminUsersPage({
       <AdminPagination
         page={page}
         hasNext={hasNext}
-        prevHref={`/admin/users?page=${page - 1}`}
-        nextHref={`/admin/users?page=${page + 1}`}
+        prevHref={filterHref({ page: String(page - 1) })}
+        nextHref={filterHref({ page: String(page + 1) })}
       />
     </div>
   )
