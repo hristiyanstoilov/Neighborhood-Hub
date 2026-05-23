@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { toolReservations, tools, users } from '@/db/schema'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { ToolReservationStatus } from '@/lib/constants/statuses'
@@ -107,6 +107,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     const casWhere =
       action === 'approve' ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.PENDING))
       : action === 'return' ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.APPROVED))
+      : action === 'cancel' ? and(eq(toolReservations.id, id), inArray(toolReservations.status, [...CANCELLABLE_STATUSES]))
       : eq(toolReservations.id, id)
 
     const [updated] = await db

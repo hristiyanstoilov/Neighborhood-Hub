@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { skillRequests, users, skills } from '@/db/schema'
-import { and, eq } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
@@ -129,7 +129,9 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
       ? and(eq(skillRequests.id, id), eq(skillRequests.status, SkillRequestStatus.ACCEPTED))
       : action === 'accept' || action === 'reject'
         ? and(eq(skillRequests.id, id), eq(skillRequests.status, SkillRequestStatus.PENDING))
-        : eq(skillRequests.id, id)
+        : action === 'cancel'
+          ? and(eq(skillRequests.id, id), inArray(skillRequests.status, [...CANCELLABLE_STATUSES]))
+          : eq(skillRequests.id, id)
 
     const [updated] = await db
       .update(skillRequests)

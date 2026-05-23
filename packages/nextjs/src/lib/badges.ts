@@ -120,7 +120,7 @@ export async function checkAndAwardBadges(userId: string, database = db): Promis
       userId,
       type: 'badge_awarded',
       entityType: 'badge',
-      entityId: badge.type,
+      entityId: null,
     }).catch((e) => console.error('[side-effect badge_awarded]', e))
   }
 }
