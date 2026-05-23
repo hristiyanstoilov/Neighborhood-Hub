@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { skillRequests, toolReservations, foodReservations } from '@/db/schema'
-import { and, eq, lt } from 'drizzle-orm'
+import { and, eq, inArray, lt } from 'drizzle-orm'
 import { requireAdmin, getClientIp } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { apiRatelimit } from '@/lib/ratelimit'
@@ -33,8 +33,8 @@ export const POST = requireAdmin(async (req: NextRequest, { user }) => {
       db
         .update(skillRequests)
         .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
-        .where(and(eq(skillRequests.status, 'pending'), lt(skillRequests.createdAt, skillCutoff)))
-        .returning({ id: skillRequests.id, userFromId: skillRequests.userFromId }),
+        .where(and(inArray(skillRequests.status, ['pending', 'accepted']), lt(skillRequests.updatedAt, skillCutoff)))
+        .returning({ id: skillRequests.id, userFromId: skillRequests.userFromId, userToId: skillRequests.userToId }),
       db
         .update(toolReservations)
         .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
@@ -65,9 +65,11 @@ export const POST = requireAdmin(async (req: NextRequest, { user }) => {
     })
 
     // Fire-and-forget notifications — expired users must know why their request vanished
-    for (const { id, userFromId } of expiredSkills) {
+    for (const { id, userFromId, userToId } of expiredSkills) {
       // request_cancelled, not request_rejected — timeout ≠ active owner decline
       void createNotification({ userId: userFromId, type: 'request_cancelled', entityType: 'skill_request', entityId: id })
+        .catch((e) => console.error('[side-effect]', e))
+      void createNotification({ userId: userToId, type: 'request_cancelled', entityType: 'skill_request', entityId: id })
         .catch((e) => console.error('[side-effect]', e))
     }
     for (const { id, borrowerId, ownerId } of expiredTools) {
