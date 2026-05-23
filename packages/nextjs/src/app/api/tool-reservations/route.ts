@@ -3,6 +3,7 @@ import { db } from '@/db'
 import { toolReservations, tools } from '@/db/schema'
 import { eq, and, isNull } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
+import { writeAuditLog } from '@/lib/audit'
 import { createToolReservationSchema } from '@/lib/schemas/tool-reservation'
 import { queryToolReservationsForUser } from '@/services/tool-reservations'
 import { isBlocked } from '@/services/blocks'
@@ -83,6 +84,15 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       entityType: 'tool_reservation',
       entityId: reservation.id,
     }).catch((e) => console.error('[side-effect]', e))
+
+    await writeAuditLog({
+      userId: user.sub,
+      userEmail: user.email,
+      action: 'create',
+      entity: 'tool_reservations',
+      entityId: reservation.id,
+      ipAddress: ip ?? undefined,
+    })
 
     return NextResponse.json({ data: reservation }, { status: 201 })
   } catch (err) {
