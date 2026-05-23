@@ -27,7 +27,15 @@ export function EndorseButton({ skillId }: { skillId: string }) {
   }
 
   if (state === 'error') {
-    return <span className="text-sm text-red-600">{t('endorse_error')}</span>
+    return (
+      <button
+        type="button"
+        onClick={() => setState('idle')}
+        className="text-sm text-red-600 hover:underline"
+      >
+        {t('endorse_error')}
+      </button>
+    )
   }
 
   return (
