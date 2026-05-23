@@ -130,3 +130,7 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - Re-entry paths (re-pledge, re-RSVP) need their own `writeAuditLog` + `updatedAt` — they return early before the main audit log call; treat each return path as a complete handler.
 - Audit log `action` field on re-entry UPDATE: use `'update'`, not `'create'` — `existing ? 'update' : 'create'` pattern ensures accuracy for audit trail.
 - `PATCH` on state-machine tables must include `updatedAt: new Date()` — pledge status update missed it; check every `.set({ status })` call for the missing field.
+- Tool date-overlap: atomic `INSERT ... SELECT ... WHERE NOT EXISTS (SELECT 1 FROM tool_reservations WHERE tool_id=... AND status IN ('pending','approved') AND start_date < $end AND end_date > $start)` — the only safe guard; sequential query-then-insert has a TOCTOU window.
+- Re-pledge / re-RSVP paths need ALL side effects — `checkAndAwardBadges`, `createNotification`, `writeAuditLog` must all fire on the re-entry UPDATE, not just on the first-time INSERT path.
+- `POST /api/reports` must use `requireVerifiedAuthWithRateLimit` — unverified accounts can spam the moderation queue otherwise; all community write routes require verified email.
+- CAS guard on `fulfilled` / `picked_up` transitions: `AND status = 'pledged'` (or `'reserved'`) in WHERE, check 0 rows → 422 — prevents duplicate notifications on concurrent organizer calls.
