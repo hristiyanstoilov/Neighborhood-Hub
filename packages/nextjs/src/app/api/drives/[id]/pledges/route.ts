@@ -10,7 +10,8 @@ import { uuidSchema } from '@/lib/schemas/skill'
 import { queryDrivePledges, queryUserPledge } from '@/services/drives'
 import { isBlocked } from '@/services/blocks'
 import { createNotification } from '@/lib/create-notification'
-import { checkAndAwardBadges } from '@/lib/badges'
+import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
+import { DRIVE_PLEDGE_POINTS } from '@/lib/constants'
 import { isUniqueViolation } from '@/lib/db-errors'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -75,7 +76,9 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
         .where(eq(drivePledges.id, existing.id))
         .returning()
 
-      void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
+      void awardPoints(user.sub, DRIVE_PLEDGE_POINTS)
+        .then(() => checkAndAwardBadges(user.sub))
+        .catch((e) => console.error('[side-effect]', e))
       void createNotification({
         userId: drive.organizerId,
         type: 'drive_new_pledge',
@@ -111,7 +114,9 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       throw insertErr
     }
 
-    void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
+    void awardPoints(user.sub, DRIVE_PLEDGE_POINTS)
+      .then(() => checkAndAwardBadges(user.sub))
+      .catch((e) => console.error('[side-effect]', e))
 
     void createNotification({
       userId: drive.organizerId,

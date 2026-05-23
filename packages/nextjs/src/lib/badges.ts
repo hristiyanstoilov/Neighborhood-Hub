@@ -1,6 +1,7 @@
 import { and, count, eq, isNull, ne, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { badges, drivePledges, eventAttendees, foodReservations, foodShares, ratings, skillRequests, skills, toolReservations, tools, userStats } from '@/db/schema'
+import { createNotification } from '@/lib/create-notification'
 
 const LEVEL_THRESHOLDS = [0, 10, 30, 60, 100, 200]
 
@@ -108,5 +109,18 @@ export async function checkAndAwardBadges(userId: string, database = db): Promis
 
   if (candidates.length === 0) return
 
-  await database.insert(badges).values(candidates).onConflictDoNothing()
+  const inserted = await database
+    .insert(badges)
+    .values(candidates)
+    .onConflictDoNothing()
+    .returning({ type: badges.type })
+
+  for (const badge of inserted) {
+    void createNotification({
+      userId,
+      type: 'badge_awarded',
+      entityType: 'badge',
+      entityId: badge.type,
+    }).catch((e) => console.error('[side-effect badge_awarded]', e))
+  }
 }

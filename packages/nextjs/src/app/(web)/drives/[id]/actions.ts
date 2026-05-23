@@ -10,10 +10,11 @@ import { uuidSchema } from '@/lib/schemas/skill'
 import { queryUserPledge } from '@/services/drives'
 import { isBlocked } from '@/services/blocks'
 import { createNotification } from '@/lib/create-notification'
-import { checkAndAwardBadges } from '@/lib/badges'
+import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
 import { isUniqueViolation } from '@/lib/db-errors'
 import { getActionUser } from '@/lib/action-auth'
-import { DEMO_USER_EMAIL } from '@/lib/constants'
+import { DEMO_USER_EMAIL, DRIVE_PLEDGE_POINTS } from '@/lib/constants'
+import { writeAuditLog } from '@/lib/audit'
 
 export type CreatePledgeState =
   | null
@@ -60,6 +61,18 @@ export async function createPledgeAction(
         .set({ status: 'pledged', pledgeDescription: parsed.data.pledgeDescription, updatedAt: new Date() })
         .where(eq(drivePledges.id, existing.id))
         .returning()
+
+      void awardPoints(user.id, DRIVE_PLEDGE_POINTS)
+        .then(() => checkAndAwardBadges(user.id))
+        .catch((e) => console.error('[side-effect]', e))
+      void createNotification({
+        userId: drive.organizerId,
+        type: 'drive_new_pledge',
+        entityType: 'community_drive',
+        entityId: driveId,
+      }).catch((e) => console.error('[side-effect]', e))
+      void writeAuditLog({ userId: user.id, userEmail: user.email, action: 'update', entity: 'drive_pledges', entityId: existing.id }).catch((e) => console.error('[side-effect]', e))
+
       revalidatePath(`/drives/${driveId}`)
       return { ok: true, pledgeId: updated.id, pledgeDescription: updated.pledgeDescription }
     }
@@ -80,13 +93,16 @@ export async function createPledgeAction(
       throw err
     }
 
-    void checkAndAwardBadges(user.id).catch((e) => console.error('[side-effect]', e))
+    void awardPoints(user.id, DRIVE_PLEDGE_POINTS)
+      .then(() => checkAndAwardBadges(user.id))
+      .catch((e) => console.error('[side-effect]', e))
     void createNotification({
       userId: drive.organizerId,
       type: 'drive_new_pledge',
       entityType: 'community_drive',
       entityId: driveId,
     }).catch((e) => console.error('[side-effect]', e))
+    void writeAuditLog({ userId: user.id, userEmail: user.email, action: 'create', entity: 'drive_pledges', entityId: pledge.id }).catch((e) => console.error('[side-effect]', e))
 
     revalidatePath(`/drives/${driveId}`)
     return { ok: true, pledgeId: pledge.id, pledgeDescription: pledge.pledgeDescription }
@@ -109,10 +125,27 @@ export async function cancelPledgeAction(
     const pledgeId = formData.get('pledgeId') as string | null
     if (!pledgeId || !uuidSchema.safeParse(pledgeId).success) return { ok: false, error: 'NOT_FOUND' }
 
-    await db
+    const [pledge] = await db
       .update(drivePledges)
       .set({ status: 'cancelled', updatedAt: new Date() })
       .where(and(eq(drivePledges.id, pledgeId), eq(drivePledges.userId, user.id)))
+      .returning({ driveId: drivePledges.driveId })
+
+    if (pledge) {
+      const drive = await db.query.communityDrives.findFirst({
+        where: eq(communityDrives.id, pledge.driveId),
+        columns: { organizerId: true },
+      })
+      if (drive) {
+        void createNotification({
+          userId: drive.organizerId,
+          type: 'drive_pledge_cancelled',
+          entityType: 'community_drive',
+          entityId: pledge.driveId,
+        }).catch((e) => console.error('[side-effect]', e))
+      }
+      void writeAuditLog({ userId: user.id, userEmail: user.email, action: 'update', entity: 'drive_pledges', entityId: pledgeId }).catch((e) => console.error('[side-effect]', e))
+    }
 
     revalidatePath(`/drives/${driveId}`)
     return { ok: true }
