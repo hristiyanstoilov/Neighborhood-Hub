@@ -705,6 +705,7 @@ export const feedEvents = pgTable(
   },
   (t) => [
     index('feed_events_created_at_idx').on(t.createdAt),
+    index('feed_events_actor_id_idx').on(t.actorId),
     check(
       'feed_events_type_check',
       sql`${t.eventType} IN ('skill_listed', 'tool_listed', 'food_shared', 'drive_opened', 'event_created')`
