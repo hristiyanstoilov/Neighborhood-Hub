@@ -13,7 +13,7 @@ export function SkillsGrid({ skills }: SkillsGridProps) {
         <Link
           key={skill.id}
           href={`/skills/${skill.id}`}
-          className="block bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-green-400 hover:shadow-sm transition-all"
+          className="block bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-green-400 hover:shadow-md hover:-translate-y-0.5 transition-all duration-150"
         >
           {skill.imageUrl && (
             <Image
