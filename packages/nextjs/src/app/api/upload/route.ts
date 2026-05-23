@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import { requireAuthWithRateLimit } from '@/lib/middleware'
+import { requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_BYTES = 5 * 1024 * 1024 // 5 MB
@@ -19,7 +19,7 @@ const s3 = new S3Client({
   },
 })
 
-export const POST = requireAuthWithRateLimit(async (req: NextRequest, { user }) => {
+export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user }) => {
   try {
     const formData = await req.formData().catch(() => null)
     if (!formData) {

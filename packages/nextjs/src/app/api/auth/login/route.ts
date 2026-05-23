@@ -53,7 +53,8 @@ export async function POST(req: NextRequest) {
     // never log in regardless of password correctness, and we must not keep
     // incrementing failedLoginAttempts while the account is already locked.
     if (user && !user.deletedAt && user.lockedUntil && user.lockedUntil > new Date()) {
-      return NextResponse.json({ error: 'ACCOUNT_LOCKED', lockedUntil: user.lockedUntil }, { status: 423 })
+      const retryAfterSeconds = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 1000)
+      return NextResponse.json({ error: 'ACCOUNT_LOCKED', retryAfterSeconds }, { status: 423 })
     }
 
     if (!user || user.deletedAt || !passwordMatch) {
