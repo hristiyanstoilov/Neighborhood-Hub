@@ -123,8 +123,14 @@ export async function queryUserFoodReservation(foodShareId: string, userId: stri
   return row ?? null
 }
 
-export async function queryFoodReservations(foodShareId: string, opts: { limit?: number; offset?: number } = {}) {
-  const { limit = 50, offset = 0 } = opts
+export async function queryFoodReservations(
+  foodShareId: string,
+  opts: { limit?: number; offset?: number; requesterId?: string } = {}
+) {
+  const { limit = 50, offset = 0, requesterId } = opts
+  const conditions = requesterId
+    ? and(eq(foodReservations.foodShareId, foodShareId), eq(foodReservations.requesterId, requesterId))
+    : eq(foodReservations.foodShareId, foodShareId)
   return db
     .select({
       id: foodReservations.id,
@@ -140,7 +146,7 @@ export async function queryFoodReservations(foodShareId: string, opts: { limit?:
     })
     .from(foodReservations)
     .leftJoin(profiles, eq(profiles.userId, foodReservations.requesterId))
-    .where(eq(foodReservations.foodShareId, foodShareId))
+    .where(conditions)
     .orderBy(desc(foodReservations.createdAt))
     .limit(limit)
     .offset(offset)
