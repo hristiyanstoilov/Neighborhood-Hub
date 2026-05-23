@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { and, desc, eq, inArray, isNull, lt, ne } from 'drizzle-orm'
 import { db } from '@/db'
 import { conversations, messages } from '@/db/schema'
-import { requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
+import { writeAuditLog } from '@/lib/audit'
 import { isBlocked } from '@/services/blocks'
 import { createMessageSchema, listMessagesSchema } from '@/lib/schemas/dm'
 import { uuidSchema } from '@/lib/schemas/skill'
@@ -131,6 +132,15 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       .update(conversations)
       .set({ updatedAt: new Date() })
       .where(eq(conversations.id, conversationId))
+
+    await writeAuditLog({
+      userId: user.sub,
+      userEmail: user.email,
+      action: 'create',
+      entity: 'messages',
+      entityId: created.id,
+      ipAddress: getClientIp(req) ?? undefined,
+    })
 
     return NextResponse.json({ data: { message: created } }, { status: 201 })
   } catch (err) {

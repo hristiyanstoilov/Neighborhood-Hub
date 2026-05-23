@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
-import { skills, profiles, categories, locations } from '@/db/schema'
-import { eq, and, isNull } from 'drizzle-orm'
+import { skills, skillRequests, profiles, categories, locations } from '@/db/schema'
+import { eq, and, inArray, isNull } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateSkillSchema, uuidSchema } from '@/lib/schemas/skill'
 import { querySkillById } from '@/services/skills'
+import { createNotification } from '@/lib/create-notification'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -108,10 +109,38 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     }
 
+    // Fetch active requesters before soft-deleting so we can notify them
+    const activeRequests = await db
+      .select({ id: skillRequests.id, userFromId: skillRequests.userFromId })
+      .from(skillRequests)
+      .where(and(
+        eq(skillRequests.skillId, id),
+        inArray(skillRequests.status, ['pending', 'accepted']),
+      ))
+
     await db
       .update(skills)
       .set({ deletedAt: new Date(), updatedAt: new Date() })
       .where(and(eq(skills.id, id), eq(skills.ownerId, user.sub), isNull(skills.deletedAt)))
+
+    if (activeRequests.length > 0) {
+      await db
+        .update(skillRequests)
+        .set({ status: 'cancelled', updatedAt: new Date() })
+        .where(and(
+          eq(skillRequests.skillId, id),
+          inArray(skillRequests.status, ['pending', 'accepted']),
+        ))
+
+      for (const r of activeRequests) {
+        void createNotification({
+          userId: r.userFromId,
+          type: 'request_cancelled',
+          entityType: 'skill_request',
+          entityId: r.id,
+        }).catch((e) => console.error('[side-effect]', e))
+      }
+    }
 
     await writeAuditLog({
       userId: user.sub,
