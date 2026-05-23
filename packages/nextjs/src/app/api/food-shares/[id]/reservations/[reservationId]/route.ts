@@ -191,7 +191,11 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
           foodTitle: foodShare.title,
         }).catch((e) => console.error('[side-effect]', e))
       }
-      void awardPoints(foodShare.ownerId, FOOD_PICKUP_POINTS).then(() => checkAndAwardBadges(foodShare.ownerId)).catch((e) => console.error('[side-effect]', e))
+      void awardPoints(foodShare.ownerId, FOOD_PICKUP_POINTS)
+        .then(() => checkAndAwardBadges(foodShare.ownerId))
+        .catch((e) => console.error('[side-effect]', e))
+      void checkAndAwardBadges(reservation.requesterId)
+        .catch((e) => console.error('[side-effect]', e))
     }
 
     await writeAuditLog({

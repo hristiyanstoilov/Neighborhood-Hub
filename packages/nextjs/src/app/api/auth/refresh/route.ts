@@ -111,13 +111,15 @@ export async function POST(req: NextRequest) {
         : { accessToken },
     })
 
-    response.cookies.set('refresh_token', newRawToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    })
+    if (!isMobileRequest) {
+      response.cookies.set('refresh_token', newRawToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/',
+        maxAge: Math.floor((expiresAt.getTime() - Date.now()) / 1000),
+      })
+    }
 
     return response
   } catch (err) {

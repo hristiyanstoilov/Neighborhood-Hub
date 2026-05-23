@@ -6,6 +6,7 @@ import { eq, and, isNull, or, inArray, sql } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAdmin } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
+import { createNotification } from '@/lib/create-notification'
 import { uuidSchema } from '@/lib/schemas/skill'
 
 const patchSchema = z.object({
@@ -90,26 +91,48 @@ export const PATCH = requireAdmin(async (req: NextRequest, { user, params }) => 
       })
       return NextResponse.json({ data: { ok: true } })
     } else if (action === 'delete') {
-      // Cancel all pending reservations before soft-deleting — same order as account self-deletion
-      await db.update(skillRequests)
-        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
-        .where(and(
-          or(eq(skillRequests.userFromId, id), eq(skillRequests.userToId, id)),
-          inArray(skillRequests.status, ['pending', 'accepted'])
-        ))
-      await db.update(toolReservations)
-        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
-        .where(and(
-          or(eq(toolReservations.borrowerId, id), eq(toolReservations.ownerId, id)),
-          inArray(toolReservations.status, ['pending', 'approved'])
-        ))
-      await db.update(foodReservations)
-        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
-        .where(and(
-          or(eq(foodReservations.requesterId, id), eq(foodReservations.ownerId, id)),
-          inArray(foodReservations.status, ['pending', 'reserved'])
-        ))
+      // Cancel all pending reservations before soft-deleting — counterparties must be notified
+      const [cancelledSkills, cancelledTools, cancelledFood] = await Promise.all([
+        db.update(skillRequests)
+          .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+          .where(and(
+            or(eq(skillRequests.userFromId, id), eq(skillRequests.userToId, id)),
+            inArray(skillRequests.status, ['pending', 'accepted'])
+          ))
+          .returning({ id: skillRequests.id, userFromId: skillRequests.userFromId, userToId: skillRequests.userToId }),
+        db.update(toolReservations)
+          .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+          .where(and(
+            or(eq(toolReservations.borrowerId, id), eq(toolReservations.ownerId, id)),
+            inArray(toolReservations.status, ['pending', 'approved'])
+          ))
+          .returning({ id: toolReservations.id, borrowerId: toolReservations.borrowerId, ownerId: toolReservations.ownerId }),
+        db.update(foodReservations)
+          .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+          .where(and(
+            or(eq(foodReservations.requesterId, id), eq(foodReservations.ownerId, id)),
+            inArray(foodReservations.status, ['pending', 'reserved'])
+          ))
+          .returning({ id: foodReservations.id, requesterId: foodReservations.requesterId, ownerId: foodReservations.ownerId }),
+      ])
       update = { ...update, deletedAt: now }
+
+      // Notify counterparties — deleted user's account is gone, notify the other party only
+      for (const row of cancelledSkills) {
+        const counterparty = row.userFromId === id ? row.userToId : row.userFromId
+        void createNotification({ userId: counterparty, type: 'request_cancelled', entityType: 'skill_request', entityId: row.id })
+          .catch((e) => console.error('[side-effect]', e))
+      }
+      for (const row of cancelledTools) {
+        const counterparty = row.borrowerId === id ? row.ownerId : row.borrowerId
+        void createNotification({ userId: counterparty, type: 'reservation_cancelled', entityType: 'tool_reservation', entityId: row.id })
+          .catch((e) => console.error('[side-effect]', e))
+      }
+      for (const row of cancelledFood) {
+        const counterparty = row.requesterId === id ? row.ownerId : row.requesterId
+        void createNotification({ userId: counterparty, type: 'food_reservation_cancelled', entityType: 'food_reservation', entityId: row.id })
+          .catch((e) => console.error('[side-effect]', e))
+      }
     }
 
     await db.update(users).set(update).where(eq(users.id, id))

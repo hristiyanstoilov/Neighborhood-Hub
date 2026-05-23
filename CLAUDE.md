@@ -137,3 +137,10 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - Re-pledge / re-RSVP paths need ALL side effects — `checkAndAwardBadges`, `createNotification`, `writeAuditLog` must all fire on the re-entry UPDATE, not just on the first-time INSERT path.
 - `POST /api/reports` must use `requireVerifiedAuthWithRateLimit` — unverified accounts can spam the moderation queue otherwise; all community write routes require verified email.
 - CAS guard on `fulfilled` / `picked_up` transitions: `AND status = 'pledged'` (or `'reserved'`) in WHERE, check 0 rows → 422 — prevents duplicate notifications on concurrent organizer calls.
+- Food `picked_up`: owner gets `awardPoints(FOOD_PICKUP_POINTS).then(checkAndAwardBadges)`; requester gets `checkAndAwardBadges` only (no points) — requester completed a transaction and is badge-eligible for `good_neighbor`.
+- Expire-stale skill requests: use `inArray(['pending', 'accepted'])` and `updatedAt` as activity clock — accepted-but-abandoned requests accumulate as ghost slots; notify BOTH parties (userFromId + userToId) on expiry.
+- Cookie `maxAge` must derive from stored token `expiresAt`: `Math.floor((expiresAt.getTime() - Date.now()) / 1000)` — hardcoded constant breaks silently if token TTL changes in `lib/auth.ts`.
+- Web-only cookie: wrap `response.cookies.set` in `if (!isMobileRequest)` — mobile clients use body tokens, not httpOnly cookies; setting the cookie unconditionally is a no-op but hides the intent.
+- Admin user delete: use `.returning()` on all three cancellation updates, then notify each counterparty fire-and-forget — `createNotification` import must be added; counterparties must not silently lose pending requests.
+- `cleanupRefreshTokensForUser` is safe before token revocation — it only deletes `expiresAt < now` OR `isRevoked=true AND old`; the active non-revoked token survives either predicate.
+- `cancel` CAS WHERE needs status guard: `inArray(status, CANCELLABLE_STATUSES)` in WHERE — bare `eq(id, id)` allows two concurrent cancel calls to both succeed and double-fire notifications.
