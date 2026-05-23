@@ -134,6 +134,48 @@ export async function sendFoodReservationApproved(params: {
   })
 }
 
+export async function sendToolReservationApproved(params: {
+  to: string
+  toolTitle: string
+  startDate: Date
+}): Promise<void> {
+  const { from, appUrl } = getConfig()
+  const safeTitle = escapeHtml(params.toolTitle)
+  await getResend().emails.send({
+    from,
+    to: params.to,
+    subject: `Your tool reservation for "${params.toolTitle}" was approved`,
+    html: `
+      <h2>Reservation approved!</h2>
+      <p>Your reservation for <strong>${safeTitle}</strong> has been approved.</p>
+      <p>Pick-up from: ${params.startDate.toLocaleString('en-GB')}</p>
+      <a href="${appUrl}/my-reservations" style="display:inline-block;padding:12px 24px;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">
+        View your reservations
+      </a>
+    `,
+  })
+}
+
+export async function sendToolReservationRejected(params: {
+  to: string
+  toolTitle: string
+}): Promise<void> {
+  const { from, appUrl } = getConfig()
+  const safeTitle = escapeHtml(params.toolTitle)
+  await getResend().emails.send({
+    from,
+    to: params.to,
+    subject: `Your tool reservation for "${params.toolTitle}" was not approved`,
+    html: `
+      <h2>Reservation declined</h2>
+      <p>Your reservation request for <strong>${safeTitle}</strong> was not approved by the owner.</p>
+      <a href="${appUrl}/tools" style="display:inline-block;padding:12px 24px;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">
+        Browse other tools
+      </a>
+    `,
+  })
+}
+
 export async function sendFoodPickedUp(params: {
   to: string
   foodTitle: string
@@ -148,6 +190,49 @@ export async function sendFoodPickedUp(params: {
       <h2>Pickup confirmed!</h2>
       <p>The pickup for <strong>${safeTitle}</strong> has been marked as completed.</p>
       <p>Thank you for using Neighborhood Hub!</p>
+    `,
+  })
+}
+
+export async function sendEventRsvpConfirmed(params: {
+  to: string
+  eventTitle: string
+  startsAt: Date
+}): Promise<void> {
+  const { from, appUrl } = getConfig()
+  const safeTitle = escapeHtml(params.eventTitle)
+  await getResend().emails.send({
+    from,
+    to: params.to,
+    subject: `You're going to "${params.eventTitle}"`,
+    html: `
+      <h2>You're on the list!</h2>
+      <p>Your RSVP for <strong>${safeTitle}</strong> is confirmed.</p>
+      <p>The event starts on ${params.startsAt.toLocaleString('en-GB')}.</p>
+      <a href="${appUrl}/events" style="display:inline-block;padding:12px 24px;background:#059669;color:#fff;border-radius:6px;text-decoration:none;">
+        View event
+      </a>
+    `,
+  })
+}
+
+export async function sendDrivePledgeFulfilled(params: {
+  to: string
+  driveTitle: string
+}): Promise<void> {
+  const { from, appUrl } = getConfig()
+  const safeTitle = escapeHtml(params.driveTitle)
+  await getResend().emails.send({
+    from,
+    to: params.to,
+    subject: `Your pledge to "${params.driveTitle}" was fulfilled!`,
+    html: `
+      <h2>Pledge fulfilled!</h2>
+      <p>The organiser has marked your pledge to <strong>${safeTitle}</strong> as complete.</p>
+      <p>Thank you for supporting your community!</p>
+      <a href="${appUrl}/drives" style="display:inline-block;padding:12px 24px;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">
+        Browse drives
+      </a>
     `,
   })
 }
