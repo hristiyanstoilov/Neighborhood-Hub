@@ -126,6 +126,9 @@ export async function cancelPledgeAction(
     if (!user) return { ok: false, error: 'UNAUTHORIZED' }
     if (user.email.toLowerCase() === DEMO_USER_EMAIL) return { ok: false, error: 'DEMO_USER_READ_ONLY' }
 
+    const { success } = await apiRatelimit.limit(user.id)
+    if (!success) return { ok: false, error: 'TOO_MANY_REQUESTS' }
+
     const pledgeId = formData.get('pledgeId') as string | null
     if (!pledgeId || !uuidSchema.safeParse(pledgeId).success) return { ok: false, error: 'NOT_FOUND' }
 

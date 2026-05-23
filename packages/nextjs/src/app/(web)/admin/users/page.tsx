@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { db } from '@/db'
 import { users, profiles } from '@/db/schema'
 import { eq, desc, ilike, or, and, SQL } from 'drizzle-orm'
@@ -37,7 +38,10 @@ export default async function AdminUsersPage({
   const cookieStore = await cookies()
   const refreshToken = cookieStore.get('refresh_token')?.value
   const currentAdmin = refreshToken ? await queryUserByRefreshToken(refreshToken) : null
-  const currentAdminId = currentAdmin?.id ?? null
+  if (!currentAdmin || currentAdmin.role !== 'admin') {
+    redirect('/login')
+  }
+  const currentAdminId = currentAdmin.id
 
   let rows: UserRow[] = []
   let fetchError = false

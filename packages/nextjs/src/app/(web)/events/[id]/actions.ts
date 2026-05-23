@@ -104,6 +104,9 @@ export async function cancelRsvpAction(
     if (!user) return { ok: false, error: 'UNAUTHORIZED' }
     if (user.email.toLowerCase() === DEMO_USER_EMAIL) return { ok: false, error: 'DEMO_USER_READ_ONLY' }
 
+    const { success } = await apiRatelimit.limit(user.id)
+    if (!success) return { ok: false, error: 'TOO_MANY_REQUESTS' }
+
     const [existing, event] = await Promise.all([
       queryUserRsvp(eventId, user.id),
       db.query.events.findFirst({ where: and(eq(events.id, eventId), isNull(events.deletedAt)) }),
