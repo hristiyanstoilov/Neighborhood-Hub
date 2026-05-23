@@ -114,8 +114,8 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       })
       .where(eq(profiles.userId, payload.ratedUserId))
 
-    // Check for five_star_giver badge when rater submits a 5-star rating
     void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
+    void checkAndAwardBadges(payload.ratedUserId).catch((e) => console.error('[side-effect]', e))
 
     const ip = getClientIp(req)
     await writeAuditLog({

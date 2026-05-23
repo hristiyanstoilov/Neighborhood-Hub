@@ -1,3 +1,5 @@
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { db } from '@/db'
 import { skills, tools, events, communityDrives, foodShares, profiles } from '@/db/schema'
 import { isNull, eq, desc, count } from 'drizzle-orm'
@@ -6,6 +8,7 @@ import { AdminPagination } from '../_components/admin-pagination'
 import { AdminState } from '../_components/admin-state'
 import { ListingActions } from './listing-actions'
 import { formatDate } from '@/lib/format'
+import { queryUserByRefreshToken } from '@/services/admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -142,6 +145,11 @@ export default async function AdminListingsPage({
 }: {
   searchParams: Promise<{ page?: string; type?: string }>
 }) {
+  const cookieStore = await cookies()
+  const refreshToken = cookieStore.get('refresh_token')?.value
+  const currentAdmin = refreshToken ? await queryUserByRefreshToken(refreshToken) : null
+  if (!currentAdmin || currentAdmin.role !== 'admin') redirect('/login')
+
   const { page: rawPage, type: rawType } = await searchParams
   const page = Math.max(1, parseInt(rawPage ?? '1', 10) || 1)
   const filterType = (['skill', 'tool', 'event', 'drive', 'food'] as ListingType[]).includes(rawType as ListingType)

@@ -1,8 +1,11 @@
+import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { db } from '@/db'
 import { users, skills, skillRequests, tools, toolReservations, events, communityDrives, foodShares, foodReservations } from '@/db/schema'
 import { count, eq, gte, isNull, and, sql } from 'drizzle-orm'
 import { AdminPageHeader } from '../_components/admin-page-header'
 import { MaintenancePanel } from './maintenance-panel'
+import { queryUserByRefreshToken } from '@/services/admin'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,6 +55,11 @@ function BarChart({ title, bars }: BarChartProps) {
 }
 
 export default async function AdminDashboardPage() {
+  const cookieStore = await cookies()
+  const refreshToken = cookieStore.get('refresh_token')?.value
+  const currentAdmin = refreshToken ? await queryUserByRefreshToken(refreshToken) : null
+  if (!currentAdmin || currentAdmin.role !== 'admin') redirect('/login')
+
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
 
   const [
