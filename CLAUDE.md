@@ -97,6 +97,9 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - Guest hero "by {name}": use `t('by', { name })` — `"by"` key exists in en.json/bg.json, hardcoded English was a pre-existing i18n gap.
 - `toolReservations` borrower column is `borrowerId`, NOT `userId` — always check schema before querying reservation tables.
 - Tool DELETE: fetch active borrowers (`pending`/`approved`) BEFORE soft-delete, notify with `reservation_cancelled` — same pattern as food/event/drive DELETE.
+- Skill DELETE: fetch all `skillRequests WHERE skillId=id AND status IN ('pending','accepted')` BEFORE soft-delete, cancel them to `'cancelled'`, notify each `userFromId` with `request_cancelled` — counterparties must know their request is gone.
+- GDPR export completeness: export both `messagesSent` (senderId=uid) AND `messagesReceived` (JOIN conversations WHERE uid is participant AND senderId != uid) — received DMs are personal data too.
+- Admin event unpublish: filter `ne(eventAttendees.userId, organizerId)` when notifying attendees — organizer must not receive a `event_cancelled` about their own content being removed.
 - `checkAndAwardBadges` needed on: event creation, drive creation, food picked_up (owner) — in addition to RSVP, pledge, tool return, skill complete, rating.
 - `drives/[id]` GET was missing UUID validation — all public GET `[id]` routes need `uuidSchema.safeParse` even when they delegate to a query helper.
 - CAS guards on state-machine PATCH: use dynamic `casWhere` per action — `approve` needs `AND status='pending'`, `return` needs `AND status='approved'`, others use plain id match; 0 rows → 422.

@@ -4,9 +4,9 @@ import {
   users, profiles, skills, skillRequests, tools, toolReservations,
   events, eventAttendees, communityDrives, drivePledges,
   foodShares, foodReservations, ratings, badges, userStats, messages,
-  userConsents,
+  conversations, userConsents,
 } from '@/db/schema'
-import { eq } from 'drizzle-orm'
+import { and, eq, ne, or } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { requireVerifiedAuth } from '@/lib/middleware'
 
@@ -37,6 +37,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       myBadges,
       statsRows,
       myMessages,
+      messagesReceived,
       consentRows,
     ] = await Promise.all([
       db.select({ email: users.email, role: users.role, createdAt: users.createdAt, emailVerifiedAt: users.emailVerifiedAt }).from(users).where(eq(users.id, uid)).limit(1),
@@ -58,6 +59,14 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       db.select().from(badges).where(eq(badges.userId, uid)),
       db.select().from(userStats).where(eq(userStats.userId, uid)).limit(1),
       db.select().from(messages).where(eq(messages.senderId, uid)).limit(50000),
+      db.select({ message: messages })
+        .from(messages)
+        .innerJoin(conversations, eq(messages.conversationId, conversations.id))
+        .where(and(
+          ne(messages.senderId, uid),
+          or(eq(conversations.participantA, uid), eq(conversations.participantB, uid)),
+        ))
+        .limit(50000),
       db.select().from(userConsents).where(eq(userConsents.userId, uid)),
     ])
 
@@ -81,6 +90,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       ratingsGiven,
       ratingsReceived,
       messagesSent: myMessages,
+      messagesReceived: messagesReceived.map((r) => r.message),
     }
 
     const json = JSON.stringify(payload, null, 2)
