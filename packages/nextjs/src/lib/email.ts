@@ -94,6 +94,7 @@ export async function sendSkillRequestAccepted(params: {
   to: string
   skillTitle: string
   scheduledStart: Date
+  locale?: string
 }): Promise<void> {
   const { from, appUrl } = getConfig()
   const safeTitle = escapeHtml(params.skillTitle)
@@ -104,7 +105,7 @@ export async function sendSkillRequestAccepted(params: {
     html: `
       <h2>Request accepted!</h2>
       <p>Your request for <strong>${safeTitle}</strong> has been accepted.</p>
-      <p>Scheduled: ${params.scheduledStart.toLocaleString('en-GB')}</p>
+      <p>Scheduled: ${params.scheduledStart.toLocaleString(params.locale ?? 'en-GB')}</p>
       <a href="${appUrl}/my-requests" style="display:inline-block;padding:12px 24px;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">
         View your requests
       </a>
@@ -116,6 +117,7 @@ export async function sendFoodReservationApproved(params: {
   to: string
   foodTitle: string
   pickupAt: Date
+  locale?: string
 }): Promise<void> {
   const { from, appUrl } = getConfig()
   const safeTitle = escapeHtml(params.foodTitle)
@@ -126,7 +128,7 @@ export async function sendFoodReservationApproved(params: {
     html: `
       <h2>Reservation approved!</h2>
       <p>Your reservation for <strong>${safeTitle}</strong> has been approved.</p>
-      <p>Pickup time: ${params.pickupAt.toLocaleString('en-GB')}</p>
+      <p>Pickup time: ${params.pickupAt.toLocaleString(params.locale ?? 'en-GB')}</p>
       <a href="${appUrl}/food/reservations" style="display:inline-block;padding:12px 24px;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">
         View your reservations
       </a>
@@ -138,6 +140,7 @@ export async function sendToolReservationApproved(params: {
   to: string
   toolTitle: string
   startDate: Date
+  locale?: string
 }): Promise<void> {
   const { from, appUrl } = getConfig()
   const safeTitle = escapeHtml(params.toolTitle)
@@ -148,7 +151,7 @@ export async function sendToolReservationApproved(params: {
     html: `
       <h2>Reservation approved!</h2>
       <p>Your reservation for <strong>${safeTitle}</strong> has been approved.</p>
-      <p>Pick-up from: ${params.startDate.toLocaleString('en-GB')}</p>
+      <p>Pick-up from: ${params.startDate.toLocaleString(params.locale ?? 'en-GB')}</p>
       <a href="${appUrl}/my-reservations" style="display:inline-block;padding:12px 24px;background:#15803d;color:#fff;border-radius:6px;text-decoration:none;">
         View your reservations
       </a>
@@ -198,6 +201,7 @@ export async function sendEventRsvpConfirmed(params: {
   to: string
   eventTitle: string
   startsAt: Date
+  locale?: string
 }): Promise<void> {
   const { from, appUrl } = getConfig()
   const safeTitle = escapeHtml(params.eventTitle)
@@ -208,7 +212,7 @@ export async function sendEventRsvpConfirmed(params: {
     html: `
       <h2>You're on the list!</h2>
       <p>Your RSVP for <strong>${safeTitle}</strong> is confirmed.</p>
-      <p>The event starts on ${params.startsAt.toLocaleString('en-GB')}.</p>
+      <p>The event starts on ${params.startsAt.toLocaleString(params.locale ?? 'en-GB')}.</p>
       <a href="${appUrl}/events" style="display:inline-block;padding:12px 24px;background:#059669;color:#fff;border-radius:6px;text-decoration:none;">
         View event
       </a>

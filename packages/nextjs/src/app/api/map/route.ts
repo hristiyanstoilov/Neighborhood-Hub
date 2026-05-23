@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/db'
-import { apiRatelimit } from '@/lib/ratelimit'
+import { feedPublicRatelimit } from '@/lib/ratelimit'
 import { getClientIp } from '@/lib/middleware'
 import { events, foodShares, locations, skills, tools } from '@/db/schema'
 
@@ -21,7 +21,7 @@ function toNumber(value: string | number) {
 export async function GET(req: NextRequest) {
   try {
     const ip = getClientIp(req)
-    const { success } = await apiRatelimit.limit(ip)
+    const { success } = await feedPublicRatelimit.limit(ip)
     if (!success) {
       return NextResponse.json({ error: 'TOO_MANY_REQUESTS' }, { status: 429 })
     }
