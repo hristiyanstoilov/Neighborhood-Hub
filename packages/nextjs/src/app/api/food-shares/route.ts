@@ -1,14 +1,13 @@
 ﻿import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { foodShares } from '@/db/schema'
-import { and, count, isNull } from 'drizzle-orm'
+import { and, count, eq, isNull } from 'drizzle-orm'
 import { apiRatelimit, createRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { checkAndAwardBadges } from '@/lib/badges'
 import { createFoodShareSchema, listFoodSharesSchema } from '@/lib/schemas/food'
 import { buildFoodShareConditions, queryFoodShares } from '@/services/food'
-import { eq } from 'drizzle-orm'
 import { createFeedEvent } from '@/lib/create-feed-event'
 
 export async function GET(req: NextRequest) {

@@ -58,8 +58,12 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     const [updated] = await db
       .update(drivePledges)
       .set({ status, updatedAt: new Date() })
-      .where(eq(drivePledges.id, pledgeId))
+      .where(and(eq(drivePledges.id, pledgeId), eq(drivePledges.status, 'pledged')))
       .returning()
+
+    if (!updated) {
+      return NextResponse.json({ error: 'INVALID_STATUS_TRANSITION' }, { status: 422 })
+    }
 
     if (status === 'fulfilled') {
       void createNotification({
