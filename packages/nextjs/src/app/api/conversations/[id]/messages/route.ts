@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNull, lt, ne } from 'drizzle-orm'
 import { db } from '@/db'
 import { conversations, messages } from '@/db/schema'
 import { requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
-import { isBlocked } from '@/lib/queries/blocks'
+import { isBlocked } from '@/services/blocks'
 import { createMessageSchema, listMessagesSchema } from '@/lib/schemas/dm'
 import { uuidSchema } from '@/lib/schemas/skill'
 

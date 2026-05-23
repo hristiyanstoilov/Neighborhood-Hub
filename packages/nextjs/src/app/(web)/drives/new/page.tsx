@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
+import { queryUserByRefreshToken } from '@/services/admin'
 import NewDriveForm from './new-drive-form'
 
 export const dynamic = 'force-dynamic'

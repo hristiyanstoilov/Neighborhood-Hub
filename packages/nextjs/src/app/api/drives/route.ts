@@ -6,7 +6,7 @@ import { apiRatelimit, createRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { createDriveSchema, listDrivesSchema } from '@/lib/schemas/drive'
-import { buildDriveConditions, queryDrives } from '@/lib/queries/drives'
+import { buildDriveConditions, queryDrives } from '@/services/drives'
 import { createFeedEvent } from '@/lib/create-feed-event'
 import { checkAndAwardBadges } from '@/lib/badges'
 

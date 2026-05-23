@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 
 import { AppIcon, type AppIconName } from '@/components/ui/app-icon'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryDrivesPage } from '@/lib/queries/drives'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryDrivesPage } from '@/services/drives'
 
 export const dynamic = 'force-dynamic'
 

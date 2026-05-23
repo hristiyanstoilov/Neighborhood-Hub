@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireAuth } from '@/lib/middleware'
 import { aiRatelimit } from '@/lib/ratelimit'
-import { queryRecommendedSkills } from '@/lib/queries/recommendations'
+import { queryRecommendedSkills } from '@/services/recommendations'
 
 const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(10).default(5),

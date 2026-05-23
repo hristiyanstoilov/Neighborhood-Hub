@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import type { SkillRequestRow } from '@/lib/queries/skill-requests'
+import type { SkillRequestRow } from '@/services/skill-requests'
 import { useToast } from '@/components/ui/toast'
 import { RatingForm } from '@/components/ui/rating-form'
 import { apiFetch } from '@/lib/api'

@@ -1,6 +1,6 @@
-import { queryCategories } from '@/lib/queries/categories'
-import { queryLocations } from '@/lib/queries/locations'
-import { queryToolsPage } from '@/lib/queries/tools'
+import { queryCategories } from '@/services/categories'
+import { queryLocations } from '@/services/locations'
+import { queryToolsPage } from '@/services/tools'
 import { ToolsClient } from './tools-client'
 import type { ToolsPage } from './_hooks/use-tools-list'
 

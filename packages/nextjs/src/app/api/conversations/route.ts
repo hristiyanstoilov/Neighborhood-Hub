@@ -5,7 +5,7 @@ import { conversations, messages, profiles, users } from '@/db/schema'
 import { requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { DEFAULT_PROFILE_NAME } from '@/lib/constants'
 import { createConversationSchema } from '@/lib/schemas/dm'
-import { isBlocked } from '@/lib/queries/blocks'
+import { isBlocked } from '@/services/blocks'
 
 function normalizePair(a: string, b: string): { participantA: string; participantB: string } {
   return a < b ? { participantA: a, participantB: b } : { participantA: b, participantB: a }

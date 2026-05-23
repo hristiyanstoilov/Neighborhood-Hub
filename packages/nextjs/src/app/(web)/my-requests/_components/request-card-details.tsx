@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import type { SkillRequestRow } from '@/lib/queries/skill-requests'
+import type { SkillRequestRow } from '@/services/skill-requests'
 import { formatDateTime, formatMeetingType } from '@/lib/format'
 
 export function RequestCardDetails({ request }: { request: SkillRequestRow }) {

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAuthWithRateLimit } from '@/lib/middleware'
-import { queryUserRsvps } from '@/lib/queries/events'
+import { queryUserRsvps } from '@/services/events'
 
 // ─── GET /api/events/rsvps — current user's RSVPs ───────────────────────────
 

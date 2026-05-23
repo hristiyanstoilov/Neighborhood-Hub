@@ -6,7 +6,7 @@ import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateSkillSchema, uuidSchema } from '@/lib/schemas/skill'
-import { querySkillById } from '@/lib/queries/skills'
+import { querySkillById } from '@/services/skills'
 
 type Params = { params: Promise<{ id: string }> }
 

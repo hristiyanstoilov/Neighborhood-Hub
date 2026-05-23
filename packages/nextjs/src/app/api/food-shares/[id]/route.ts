@@ -7,7 +7,7 @@ import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateFoodShareSchema } from '@/lib/schemas/food'
 import { uuidSchema } from '@/lib/schemas/skill'
-import { queryFoodShareById } from '@/lib/queries/food'
+import { queryFoodShareById } from '@/services/food'
 import { createNotification } from '@/lib/create-notification'
 
 type Ctx = { params: Promise<{ id: string }> }

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
+import { queryUserByRefreshToken } from '@/services/admin'
 
 export const dynamic = 'force-dynamic'
 

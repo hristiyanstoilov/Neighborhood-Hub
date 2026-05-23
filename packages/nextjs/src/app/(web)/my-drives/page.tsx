@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryUserPledges } from '@/lib/queries/drives'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryUserPledges } from '@/services/drives'
 import { pledgeStatusClass, driveStatusClass, humanizeValue, formatDate } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'

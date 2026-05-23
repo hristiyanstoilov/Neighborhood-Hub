@@ -7,7 +7,7 @@ import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateEventSchema } from '@/lib/schemas/event'
 import { uuidSchema } from '@/lib/schemas/skill'
-import { queryEventById } from '@/lib/queries/events'
+import { queryEventById } from '@/services/events'
 import { createNotification } from '@/lib/create-notification'
 
 type Ctx = { params: Promise<{ id: string }> }

@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { queryEventsPage } from '@/lib/queries/events'
+import { queryEventsPage } from '@/services/events'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
+import { queryUserByRefreshToken } from '@/services/admin'
 
 export const dynamic = 'force-dynamic'
 

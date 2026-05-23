@@ -7,7 +7,7 @@ import { AdminPageHeader } from '../_components/admin-page-header'
 import { AdminPagination } from '../_components/admin-pagination'
 import { AdminState } from '../_components/admin-state'
 import { formatDate } from '@/lib/format'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
+import { queryUserByRefreshToken } from '@/services/admin'
 
 export const dynamic = 'force-dynamic'
 

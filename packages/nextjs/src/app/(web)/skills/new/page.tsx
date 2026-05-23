@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryCategories } from '@/lib/queries/categories'
-import { queryLocations } from '@/lib/queries/locations'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryCategories } from '@/services/categories'
+import { queryLocations } from '@/services/locations'
 import NewSkillForm from './new-skill-form'
 
 export const dynamic = 'force-dynamic'

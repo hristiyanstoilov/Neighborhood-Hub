@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { SkillRequestRow } from '@/lib/queries/skill-requests'
+import type { SkillRequestRow } from '@/services/skill-requests'
 import { skillRequestsQueryKey } from './requests-contract'
 import { QUERY_DEFAULTS } from '@/lib/query-defaults'
 

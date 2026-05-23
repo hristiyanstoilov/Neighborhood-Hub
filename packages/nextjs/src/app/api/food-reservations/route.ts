@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAuthWithRateLimit } from '@/lib/middleware'
 import { listFoodReservationsSchema } from '@/lib/schemas/food'
-import { queryFoodReservationsForUser } from '@/lib/queries/food'
+import { queryFoodReservationsForUser } from '@/services/food'
 
 export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user }) => {
   try {

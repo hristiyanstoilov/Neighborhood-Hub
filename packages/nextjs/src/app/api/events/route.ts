@@ -6,7 +6,7 @@ import { apiRatelimit, createRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { createEventSchema, listEventsSchema } from '@/lib/schemas/event'
-import { buildEventConditions, queryEvents } from '@/lib/queries/events'
+import { buildEventConditions, queryEvents } from '@/services/events'
 import { createFeedEvent } from '@/lib/create-feed-event'
 import { checkAndAwardBadges } from '@/lib/badges'
 

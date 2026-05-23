@@ -1,8 +1,8 @@
 import { redirect, notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryDriveById } from '@/lib/queries/drives'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryDriveById } from '@/services/drives'
 import { uuidSchema } from '@/lib/schemas/skill'
 import EditDriveForm from './edit-drive-form'
 

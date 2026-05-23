@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryUserRsvps } from '@/lib/queries/events'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryUserRsvps } from '@/services/events'
 import { formatEventStatus, eventStatusClass, rsvpStatusClass, humanizeValue, formatDateTime } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'

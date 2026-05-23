@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAuthWithRateLimit } from '@/lib/middleware'
-import { queryUserPledges } from '@/lib/queries/drives'
+import { queryUserPledges } from '@/services/drives'
 
 // ─── GET /api/drives/pledges — current user's pledges ───────────────────────
 

@@ -7,7 +7,7 @@ import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { checkAndAwardBadges } from '@/lib/badges'
 import { listSkillsSchema, createSkillSchema } from '@/lib/schemas/skill'
-import { skillSelect, buildSkillConditions } from '@/lib/queries/skills'
+import { skillSelect, buildSkillConditions } from '@/services/skills'
 import { createFeedEvent } from '@/lib/create-feed-event'
 import { validateForeignKey } from '@/lib/db-helpers'
 
