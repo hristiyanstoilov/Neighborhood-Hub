@@ -7,7 +7,7 @@ import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateToolSchema } from '@/lib/schemas/tool'
 import { uuidSchema } from '@/lib/schemas/skill'
-import { queryToolById } from '@/lib/queries/tools'
+import { queryToolById } from '@/services/tools'
 import { createNotification } from '@/lib/create-notification'
 
 // ─── GET /api/tools/[id] — public detail ────────────────────────────────────

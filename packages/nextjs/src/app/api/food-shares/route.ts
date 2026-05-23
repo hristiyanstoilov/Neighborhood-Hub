@@ -7,7 +7,7 @@ import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { checkAndAwardBadges } from '@/lib/badges'
 import { createFoodShareSchema, listFoodSharesSchema } from '@/lib/schemas/food'
-import { buildFoodShareConditions, queryFoodShares } from '@/lib/queries/food'
+import { buildFoodShareConditions, queryFoodShares } from '@/services/food'
 import { eq } from 'drizzle-orm'
 import { createFeedEvent } from '@/lib/create-feed-event'
 

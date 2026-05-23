@@ -7,7 +7,7 @@ import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateDriveSchema } from '@/lib/schemas/drive'
 import { uuidSchema } from '@/lib/schemas/skill'
-import { queryDriveById } from '@/lib/queries/drives'
+import { queryDriveById } from '@/services/drives'
 import { createNotification } from '@/lib/create-notification'
 
 type Ctx = { params: Promise<{ id: string }> }

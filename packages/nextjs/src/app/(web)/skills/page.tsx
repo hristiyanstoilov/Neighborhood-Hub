@@ -1,6 +1,6 @@
-import { queryCategories } from '@/lib/queries/categories'
-import { queryLocations } from '@/lib/queries/locations'
-import { querySkillsPage } from '@/lib/queries/skills'
+import { queryCategories } from '@/services/categories'
+import { queryLocations } from '@/services/locations'
+import { querySkillsPage } from '@/services/skills'
 import { SkillsClient } from './skills-client'
 import type { SkillsPage } from './_hooks/use-skills-list'
 

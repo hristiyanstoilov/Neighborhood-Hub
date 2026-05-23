@@ -1,9 +1,9 @@
 import { redirect, notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { querySkillById } from '@/lib/queries/skills'
-import { queryCategories } from '@/lib/queries/categories'
-import { queryLocations } from '@/lib/queries/locations'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { querySkillById } from '@/services/skills'
+import { queryCategories } from '@/services/categories'
+import { queryLocations } from '@/services/locations'
 import { uuidSchema } from '@/lib/schemas/skill'
 import EditSkillForm from './edit-skill-form'
 

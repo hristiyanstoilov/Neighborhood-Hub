@@ -1,9 +1,9 @@
 import { redirect, notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryToolById } from '@/lib/queries/tools'
-import { queryCategories } from '@/lib/queries/categories'
-import { queryLocations } from '@/lib/queries/locations'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryToolById } from '@/services/tools'
+import { queryCategories } from '@/services/categories'
+import { queryLocations } from '@/services/locations'
 import { uuidSchema } from '@/lib/schemas/skill'
 import EditToolForm from './edit-tool-form'
 

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
+import { queryUserByRefreshToken } from '@/services/admin'
 import { MyReservationsClient } from './my-reservations-client'
 
 export const dynamic = 'force-dynamic'

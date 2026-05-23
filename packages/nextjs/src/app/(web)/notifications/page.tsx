@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
+import { queryUserByRefreshToken } from '@/services/admin'
 import { signAccessToken } from '@/lib/auth'
 import { formatDateTime } from '@/lib/format'
 import MarkAllReadButton from './mark-all-read-button'

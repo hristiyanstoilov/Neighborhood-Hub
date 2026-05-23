@@ -5,8 +5,8 @@ import { eq, and, inArray } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { createSkillRequestSchema, listSkillRequestsSchema } from '@/lib/schemas/skill-request'
-import { querySkillRequestsByUser, countSkillRequestsByUser } from '@/lib/queries/skill-requests'
-import { isBlocked } from '@/lib/queries/blocks'
+import { querySkillRequestsByUser, countSkillRequestsByUser } from '@/services/skill-requests'
+import { isBlocked } from '@/services/blocks'
 import { createNotification } from '@/lib/create-notification'
 
 // ─── GET /api/skill-requests — list requests visible to the current user ─────

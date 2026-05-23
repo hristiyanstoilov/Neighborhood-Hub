@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryLocations } from '@/lib/queries/locations'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryLocations } from '@/services/locations'
 import NewFoodForm from './new-food-form'
 
 export const dynamic = 'force-dynamic'

@@ -1,8 +1,8 @@
 import { redirect, notFound } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryEventById } from '@/lib/queries/events'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryEventById } from '@/services/events'
 import { uuidSchema } from '@/lib/schemas/skill'
 import EditEventForm from './edit-event-form'
 

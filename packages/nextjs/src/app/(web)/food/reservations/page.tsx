@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { cookies } from 'next/headers'
-import { queryUserByRefreshToken } from '@/lib/queries/admin'
-import { queryFoodReservationsForUser } from '@/lib/queries/food'
+import { queryUserByRefreshToken } from '@/services/admin'
+import { queryFoodReservationsForUser } from '@/services/food'
 import { FoodReservationsClient } from './food-reservations-client'
 
 export const dynamic = 'force-dynamic'

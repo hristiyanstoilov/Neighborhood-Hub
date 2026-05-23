@@ -8,7 +8,7 @@ import { apiFetch } from '@/lib/api'
 import { toIsoStringFromLocalInput } from '@/lib/format'
 import { useToast } from '@/components/ui/toast'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import type { queryFoodReservations } from '@/lib/queries/food'
+import type { queryFoodReservations } from '@/services/food'
 
 type FoodReservation = Awaited<ReturnType<typeof queryFoodReservations>>[number]
 
