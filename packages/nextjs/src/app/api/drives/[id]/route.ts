@@ -3,7 +3,7 @@ import { db } from '@/db'
 import { communityDrives, drivePledges } from '@/db/schema'
 import { and, eq, isNull } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
-import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateDriveSchema } from '@/lib/schemas/drive'
 import { uuidSchema } from '@/lib/schemas/skill'
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
 // ─── PATCH /api/drives/[id] — organizer edit / status change ─────────────────
 
-export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const PATCH = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const ip = getClientIp(req)
 
@@ -86,7 +86,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
 
 // ─── DELETE /api/drives/[id] — soft delete ───────────────────────────────────
 
-export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const DELETE = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const ip = getClientIp(req)
 

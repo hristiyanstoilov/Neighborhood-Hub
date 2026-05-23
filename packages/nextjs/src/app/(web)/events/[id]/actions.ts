@@ -11,6 +11,7 @@ import { createNotification } from '@/lib/create-notification'
 import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
 import { EVENT_RSVP_POINTS, DEMO_USER_EMAIL } from '@/lib/constants'
 import { getActionUser } from '@/lib/action-auth'
+import { writeAuditLog } from '@/lib/audit'
 
 export type RsvpActionState =
   | null
@@ -78,6 +79,7 @@ export async function rsvpAction(
       entityType: 'event',
       entityId: eventId,
     }).catch((e) => console.error('[side-effect]', e))
+    void writeAuditLog({ userId: user.id, userEmail: user.email, action: isNewRsvp ? 'create' : 'update', entity: 'event_attendees', entityId: eventId }).catch((e) => console.error('[side-effect]', e))
 
     revalidatePath(`/events/${eventId}`)
     return { ok: true, status: 'attending' }
@@ -105,7 +107,7 @@ export async function cancelRsvpAction(
 
     await db
       .update(eventAttendees)
-      .set({ status: 'cancelled' })
+      .set({ status: 'cancelled', updatedAt: new Date() })
       .where(eq(eventAttendees.id, existing.id))
 
     if (event) {
@@ -116,6 +118,7 @@ export async function cancelRsvpAction(
         entityId: eventId,
       }).catch((e) => console.error('[side-effect]', e))
     }
+    void writeAuditLog({ userId: user.id, userEmail: user.email, action: 'update', entity: 'event_attendees', entityId: eventId }).catch((e) => console.error('[side-effect]', e))
 
     revalidatePath(`/events/${eventId}`)
     return { ok: true, status: 'cancelled' }
