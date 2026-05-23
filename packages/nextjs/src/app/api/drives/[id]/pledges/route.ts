@@ -74,6 +74,15 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
         .set({ status: 'pledged', pledgeDescription: parsed.data.pledgeDescription, updatedAt: new Date() })
         .where(eq(drivePledges.id, existing.id))
         .returning()
+
+      void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
+      void createNotification({
+        userId: drive.organizerId,
+        type: 'drive_new_pledge',
+        entityType: 'community_drive',
+        entityId: driveId,
+      }).catch((e) => console.error('[side-effect]', e))
+
       await writeAuditLog({
         userId:    user.sub,
         userEmail: user.email,

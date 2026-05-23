@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { toolReservations, tools } from '@/db/schema'
-import { eq, and, isNull } from 'drizzle-orm'
+import { eq, and, isNull, sql } from 'drizzle-orm'
 import { getClientIp, requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { createToolReservationSchema } from '@/lib/schemas/tool-reservation'
@@ -61,14 +61,26 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
 
     let reservation
     try {
-      ;[reservation] = await db.insert(toolReservations).values({
-        toolId,
-        borrowerId: user.sub,
-        ownerId:    tool.ownerId,
-        startDate:  start,
-        endDate:    end,
-        notes:      notes ?? null,
-      }).returning()
+      // Atomic INSERT: only succeeds when no active reservation overlaps the requested dates.
+      // Half-open interval: start < existingEnd AND end > existingStart (touching boundaries OK).
+      const result = await db.execute<{ id: string }>(
+        sql`INSERT INTO tool_reservations (tool_id, borrower_id, owner_id, start_date, end_date, notes)
+            SELECT ${toolId}::uuid, ${user.sub}::uuid, ${tool.ownerId}::uuid, ${start}, ${end}, ${notes ?? null}
+            WHERE NOT EXISTS (
+              SELECT 1 FROM tool_reservations
+              WHERE tool_id = ${toolId}::uuid
+              AND status IN ('pending', 'approved')
+              AND start_date < ${end}
+              AND end_date > ${start}
+            )
+            RETURNING id`
+      )
+
+      if (result.rows.length === 0) {
+        return NextResponse.json({ error: 'DATE_CONFLICT' }, { status: 409 })
+      }
+
+      ;[reservation] = await db.select().from(toolReservations).where(eq(toolReservations.id, result.rows[0].id))
     } catch (err: unknown) {
       // Unique index: borrower already has an active (pending/approved) reservation for this tool
       if (isUniqueViolation(err, 'tool_reservations_active_idx')) {

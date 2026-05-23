@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { reports } from '@/db/schema'
 import { eq, and } from 'drizzle-orm'
-import { requireAuthWithRateLimit } from '@/lib/middleware'
+import { requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { createRatelimit } from '@/lib/ratelimit'
 import { z } from 'zod'
 
@@ -13,7 +13,7 @@ const schema = z.object({
   details:    z.string().max(500).optional(),
 })
 
-export const POST = requireAuthWithRateLimit(async (req: NextRequest, { user }) => {
+export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user }) => {
   try {
     const { success: createOk } = await createRatelimit.limit(user.sub)
     if (!createOk) return NextResponse.json({ error: 'TOO_MANY_REQUESTS' }, { status: 429 })
