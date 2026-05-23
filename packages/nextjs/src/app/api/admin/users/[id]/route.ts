@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/db'
-import { users } from '@/db/schema'
-import { eq, and, isNull, count } from 'drizzle-orm'
+import { users, skillRequests, toolReservations, foodReservations } from '@/db/schema'
+import { eq, and, isNull, or, inArray, sql } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAdmin } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
@@ -57,19 +57,58 @@ export const PATCH = requireAdmin(async (req: NextRequest, { user, params }) => 
     } else if (action === 'unlock') {
       update = { ...update, lockedUntil: null, failedLoginAttempts: 0 }
     } else if (action === 'promote') {
+      if (target.role === 'admin') {
+        return NextResponse.json({ error: 'ALREADY_ADMIN' }, { status: 422 })
+      }
       update = { ...update, role: 'admin' }
     } else if (action === 'demote') {
-      if (target.role === 'admin') {
-        const [{ adminCount }] = await db
-          .select({ adminCount: count() })
-          .from(users)
-          .where(and(eq(users.role, 'admin'), isNull(users.deletedAt)))
-        if (adminCount <= 1) {
-          return NextResponse.json({ error: 'CANNOT_DEMOTE_LAST_ADMIN' }, { status: 422 })
-        }
+      if (target.role !== 'admin') {
+        return NextResponse.json({ error: 'NOT_ADMIN' }, { status: 422 })
       }
-      update = { ...update, role: 'user' }
+      // Atomic guard: UPDATE only succeeds if there is more than one admin after this one.
+      // A read-count-then-update pattern would allow two concurrent demotions to both pass.
+      const [demoted] = await db
+        .update(users)
+        .set({ role: 'user', updatedAt: now })
+        .where(and(
+          eq(users.id, id),
+          eq(users.role, 'admin'),
+          sql`(SELECT COUNT(*) FROM users WHERE role = 'admin' AND deleted_at IS NULL) > 1`,
+        ))
+        .returning({ id: users.id })
+      if (!demoted) {
+        return NextResponse.json({ error: 'CANNOT_DEMOTE_LAST_ADMIN' }, { status: 422 })
+      }
+      await writeAuditLog({
+        userId: user.sub,
+        userEmail: user.email,
+        action: 'update',
+        entity: 'users',
+        entityId: id,
+        metadata: { adminAction: 'demote', targetEmail: target.email },
+        ipAddress: ip,
+      })
+      return NextResponse.json({ data: { ok: true } })
     } else if (action === 'delete') {
+      // Cancel all pending reservations before soft-deleting — same order as account self-deletion
+      await db.update(skillRequests)
+        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+        .where(and(
+          or(eq(skillRequests.userFromId, id), eq(skillRequests.userToId, id)),
+          inArray(skillRequests.status, ['pending', 'accepted'])
+        ))
+      await db.update(toolReservations)
+        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+        .where(and(
+          or(eq(toolReservations.borrowerId, id), eq(toolReservations.ownerId, id)),
+          inArray(toolReservations.status, ['pending', 'approved'])
+        ))
+      await db.update(foodReservations)
+        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
+        .where(and(
+          or(eq(foodReservations.requesterId, id), eq(foodReservations.ownerId, id)),
+          inArray(foodReservations.status, ['pending', 'reserved'])
+        ))
       update = { ...update, deletedAt: now }
     }
 
