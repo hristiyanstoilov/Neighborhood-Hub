@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { reports, users, profiles, skills, tools, foodShares, events, eventAttendees, communityDrives, drivePledges, messages } from '@/db/schema'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, ne } from 'drizzle-orm'
 import { requireAdmin, getClientIp } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { apiRatelimit } from '@/lib/ratelimit'
@@ -113,11 +113,16 @@ export const PATCH = requireAdmin(async (req: NextRequest, { user }) => {
         await db.update(foodShares).set({ deletedAt: now, updatedAt: now }).where(eq(foodShares.id, targetId))
         break
       case 'event': {
+        const [eventRow] = await db.select({ organizerId: events.organizerId }).from(events).where(eq(events.id, targetId)).limit(1)
         await db.update(events).set({ status: 'cancelled', updatedAt: now }).where(eq(events.id, targetId))
         const attendees = await db
           .select({ userId: eventAttendees.userId })
           .from(eventAttendees)
-          .where(and(eq(eventAttendees.eventId, targetId), eq(eventAttendees.status, 'attending')))
+          .where(and(
+            eq(eventAttendees.eventId, targetId),
+            eq(eventAttendees.status, 'attending'),
+            eventRow ? ne(eventAttendees.userId, eventRow.organizerId) : undefined,
+          ))
         for (const attendee of attendees) {
           void createNotification({
             userId: attendee.userId,

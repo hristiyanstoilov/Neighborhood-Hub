@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  ActivityIndicator,
   Platform,
   TextInput,
 } from 'react-native'
@@ -165,7 +166,7 @@ export default function ToolDetailScreen() {
   if (toolQuery.isLoading) {
     return (
       <View style={styles.centerFull}>
-        <Text style={styles.loadingText}>Loading…</Text>
+        <ActivityIndicator size="large" color="#22c55e" />
       </View>
     )
   }
@@ -174,8 +175,8 @@ export default function ToolDetailScreen() {
     return (
       <View style={styles.centerFull}>
         <Text style={styles.errorText}>Could not load this tool.</Text>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>Go back</Text>
+        <TouchableOpacity onPress={() => void toolQuery.refetch()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>Retry</Text>
         </TouchableOpacity>
       </View>
     )
