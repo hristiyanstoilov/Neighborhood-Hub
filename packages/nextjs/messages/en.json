@@ -38,6 +38,8 @@
     "cta_browse": "Browse skills",
     "stats": "{count, plural, one {# skill} other {# skills}} available in your community",
     "social_proof_skills": "{count, plural, one {skill} other {skills}}",
+    "social_proof_tools": "{count, plural, one {tool} other {tools}}",
+    "social_proof_events": "{count, plural, one {event} other {events}}",
     "social_proof_neighborhoods": "{count, plural, one {neighborhood} other {neighborhoods}}",
     "recently_added": "Recently added",
     "view_all": "View all →",
@@ -61,7 +63,27 @@
     "onboarding_action_profile": "Complete your profile",
     "onboarding_action_skill": "Offer a skill",
     "onboarding_action_browse": "Browse skills",
-    "onboarding_dismiss": "Got it"
+    "onboarding_dismiss": "Got it",
+    "features_title": "Everything your neighborhood needs",
+    "features_subtitle": "One platform for skills, tools, food, and community action — no money, no strangers, just neighbors.",
+    "feature_skills_title": "Share Skills",
+    "feature_skills_desc": "Offer what you know — cooking, languages, IT, home repair. Find a neighbor who has exactly what you need.",
+    "feature_tools_title": "Lend Tools",
+    "feature_tools_desc": "Borrow a drill, ladder, or espresso machine from someone nearby. No need to buy something you'll use once.",
+    "feature_events_title": "Local Events",
+    "feature_events_desc": "Discover and attend events organised by your neighbors — clean-ups, block parties, skill swaps, and more.",
+    "feature_drives_title": "Community Drives",
+    "feature_drives_desc": "Coordinate clothing donations, food collections, and neighborhood initiatives — all in one place.",
+    "feature_food_title": "Food Sharing",
+    "feature_food_desc": "Share surplus meals and produce before it goes to waste, with neighborhood pickup coordination.",
+    "how_title": "How it works",
+    "how_subtitle": "Getting started takes 3 steps.",
+    "how_step1_title": "Create an account",
+    "how_step1_desc": "Sign up in under a minute. Verify your email and set up your profile with your neighborhood.",
+    "how_step2_title": "Browse or offer",
+    "how_step2_desc": "Post a skill you can teach, list a tool to lend, or join a community drive near you.",
+    "how_step3_title": "Connect with neighbors",
+    "how_step3_desc": "Send a request, agree on a time, and meet the people who live around you."
   },
   "modules": {
     "skills": "Skills",
@@ -363,6 +385,7 @@
     "view": "View →",
     "search": "Search",
     "filter": "Filter",
+    "clear": "Clear",
     "all": "All",
     "report": "Report",
     "block_user": "Block user",
@@ -653,12 +676,14 @@
       "event_not_open": "This event is no longer accepting RSVPs.",
       "blocked": "You cannot interact with this user.",
       "network": "Network error. Please check your connection.",
-      "unexpected": "Something went wrong. Please try again."
+      "unexpected": "Something went wrong. Please try again.",
+      "demo_read_only": "Demo accounts cannot make changes."
     }
   },
   "drives": {
     "title": "Community Drives",
     "drives_count": "{total, plural, one {# drive} other {# drives}} found",
+    "search_placeholder": "Search campaigns…",
     "start_drive": "+ Start a drive",
     "status_open": "Open",
     "all_types": "All types",
@@ -753,7 +778,8 @@
       "forbidden": "You are not the organiser of this drive.",
       "not_found": "Drive not found.",
       "network": "Network error. Please check your connection.",
-      "unexpected": "Something went wrong. Please try again."
+      "unexpected": "Something went wrong. Please try again.",
+      "demo_read_only": "Demo accounts cannot make changes."
     }
   },
   "food": {
