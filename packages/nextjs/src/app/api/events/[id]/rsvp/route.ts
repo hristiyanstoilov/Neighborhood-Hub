@@ -81,8 +81,10 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       entityId: eventId,
     }).catch((e) => console.error('[side-effect]', e))
 
-    void sendEventRsvpConfirmed({ to: user.email, eventTitle: event.title, startsAt: event.startsAt })
-      .catch((e) => console.error('[side-effect]', e))
+    if (isNewRsvp) {
+      void sendEventRsvpConfirmed({ to: user.email, eventTitle: event.title, startsAt: event.startsAt })
+        .catch((e) => console.error('[side-effect]', e))
+    }
 
     await writeAuditLog({
       userId:    user.sub,

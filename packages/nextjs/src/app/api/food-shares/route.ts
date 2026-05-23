@@ -23,10 +23,12 @@ export async function GET(req: NextRequest) {
     }
 
     const { status, ownerId, search, limit, page } = parsed.data
-    const conditions = buildFoodShareConditions({ status, ownerId, search })
+    // Default to 'available' for public browsing; owner-scoped requests (ownerId present) see all statuses
+    const effectiveStatus = status ?? (ownerId ? undefined : 'available')
+    const conditions = buildFoodShareConditions({ status: effectiveStatus, ownerId, search })
 
     const [rows, [{ total }]] = await Promise.all([
-      queryFoodShares({ status, ownerId, search, limit, page }),
+      queryFoodShares({ status: effectiveStatus, ownerId, search, limit, page }),
       db.select({ total: count() }).from(foodShares).where(and(...conditions)),
     ])
 
