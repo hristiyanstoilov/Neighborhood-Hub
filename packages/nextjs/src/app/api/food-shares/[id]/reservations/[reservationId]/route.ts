@@ -103,6 +103,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
       parsed.data.action === 'approve'
         ? and(
             eq(foodReservations.id, reservationId),
+            eq(foodReservations.status, 'pending'),
             sql`(
               SELECT COUNT(*) FROM food_reservations
               WHERE food_share_id = ${foodShareId}
@@ -111,7 +112,11 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
           )
         : parsed.data.action === 'picked_up'
           ? and(eq(foodReservations.id, reservationId), eq(foodReservations.status, 'reserved'))
-          : eq(foodReservations.id, reservationId)
+        : parsed.data.action === 'reject'
+          ? and(eq(foodReservations.id, reservationId), eq(foodReservations.status, 'pending'))
+        : parsed.data.action === 'cancel'
+          ? and(eq(foodReservations.id, reservationId), inArray(foodReservations.status, ['pending', 'reserved']))
+        : eq(foodReservations.id, reservationId)
 
     const [updated] = await db.update(foodReservations).set(updates).where(whereClause).returning()
 

@@ -32,17 +32,17 @@ export const POST = requireAdmin(async (req: NextRequest, { user }) => {
     const [expiredSkills, expiredTools, expiredFood] = await Promise.all([
       db
         .update(skillRequests)
-        .set({ status: 'cancelled', updatedAt: now })
+        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
         .where(and(eq(skillRequests.status, 'pending'), lt(skillRequests.createdAt, skillCutoff)))
         .returning({ id: skillRequests.id, userFromId: skillRequests.userFromId }),
       db
         .update(toolReservations)
-        .set({ status: 'cancelled', updatedAt: now })
+        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
         .where(and(eq(toolReservations.status, 'pending'), lt(toolReservations.createdAt, toolCutoff)))
         .returning({ id: toolReservations.id, borrowerId: toolReservations.borrowerId, ownerId: toolReservations.ownerId }),
       db
         .update(foodReservations)
-        .set({ status: 'cancelled', updatedAt: now })
+        .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
         .where(and(eq(foodReservations.status, 'pending'), lt(foodReservations.createdAt, foodCutoff)))
         .returning({ id: foodReservations.id, requesterId: foodReservations.requesterId, ownerId: foodReservations.ownerId }),
     ])

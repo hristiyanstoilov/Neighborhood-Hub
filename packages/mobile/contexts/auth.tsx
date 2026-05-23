@@ -38,7 +38,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!newToken) return
 
         const res = await apiFetch('/api/auth/me')
-        if (!res.ok) return
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) await Storage.delete('refresh_token')
+          return
+        }
 
         const json = await res.json()
         setUser(json.data ?? null)
