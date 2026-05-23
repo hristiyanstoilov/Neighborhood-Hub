@@ -44,7 +44,7 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     if (!existing) {
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     }
-    if (!dbUser || dbUser.deletedAt) {
+    if (!dbUser || dbUser.deletedAt || (dbUser.lockedUntil && dbUser.lockedUntil > new Date())) {
       return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
     }
 

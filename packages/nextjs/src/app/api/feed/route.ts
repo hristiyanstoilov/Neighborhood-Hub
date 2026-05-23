@@ -2,7 +2,7 @@
 import { and, count, desc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { feedEvents, profiles, users } from '@/db/schema'
-import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { DEFAULT_PROFILE_NAME } from '@/lib/constants'
 import { feedPublicRatelimit } from '@/lib/ratelimit'
 import { createFeedSchema, listFeedSchema } from '@/lib/schemas/feed'
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export const POST = requireAuthWithRateLimit(async (req: NextRequest, { user }) => {
+export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user }) => {
   try {
     const body = await req.json().catch(() => null)
     if (body === null) return NextResponse.json({ error: 'INVALID_JSON' }, { status: 400 })

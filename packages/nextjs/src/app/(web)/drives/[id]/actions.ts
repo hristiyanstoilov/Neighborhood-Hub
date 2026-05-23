@@ -32,6 +32,8 @@ export async function createPledgeAction(
   formData: FormData,
 ): Promise<CreatePledgeState> {
   try {
+    if (!uuidSchema.safeParse(driveId).success) return { ok: false, error: 'NOT_FOUND' }
+
     const user = await getActionUser()
     if (!user) return { ok: false, error: 'UNAUTHORIZED' }
     if (user.email.toLowerCase() === DEMO_USER_EMAIL) return { ok: false, error: 'DEMO_USER_READ_ONLY' }
@@ -118,6 +120,8 @@ export async function cancelPledgeAction(
   formData: FormData,
 ): Promise<CancelPledgeState> {
   try {
+    if (!uuidSchema.safeParse(driveId).success) return { ok: false, error: 'NOT_FOUND' }
+
     const user = await getActionUser()
     if (!user) return { ok: false, error: 'UNAUTHORIZED' }
     if (user.email.toLowerCase() === DEMO_USER_EMAIL) return { ok: false, error: 'DEMO_USER_READ_ONLY' }
