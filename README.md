@@ -34,8 +34,8 @@ Neighbors can:
 
 | Role | Email | Password |
 |------|-------|----------|
-| Regular user | `demo@neighborhoodhub.bg` | `demo1234` |
-| Seed users (ivan, maria, georgi…) | e.g. `ivan@demo.bg` | `Demo1234!` |
+| Demo user (read-only) | `demo@neighborhoodhub.bg` | `demo1234` |
+| Seed users | Contact maintainer for access | — |
 
 > To get admin access, register an account and ask the maintainer to promote it, or run `UPDATE users SET role = 'admin' WHERE email = '...'` against the DB.
 
