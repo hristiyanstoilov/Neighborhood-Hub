@@ -416,6 +416,7 @@ void awardPoints(userId, POINTS_CONSTANT)
 - Hidden `<input type="hidden">` values passed to DB need `uuidSchema.safeParse` — missing validation causes Postgres `invalid input syntax` 500
 - Wire to UI with `useActionState(action, null)` — initial state must always be `null`; non-null initial values cause effects to fire on mount
 - Error codes returned by Actions must all be present in the component's error map and in both `en.json`/`bg.json`
+- **Mirror rule:** When a bug is fixed in a REST route, immediately check the equivalent Server Action for the same issue — re-pledge CAS, cancel rate limit, UUID validation, and audit log were all found duplicated between route and action files (4 separate incidents)
 
 ### Mobile (Expo 54)
 - Screens in `packages/mobile/app/(app)/` (authenticated) and `packages/mobile/app/(auth)/` (login/register)
