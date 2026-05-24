@@ -1,6 +1,6 @@
 # Neighborhood Hub – Roadmap
 
-> Last updated: 2026-05-24 (Brutal codebase audit — 17 new items: 3 P1 critical bugs, 2 P2, 12 Technical Backlog; previous: Senior Architect review)
+> Last updated: 2026-05-24 (Role-Based UX Audit — 60+ items across 14 user personas; previous: Brutal codebase audit — 17 new items, Senior Architect review)
 
 ---
 
@@ -116,6 +116,7 @@ All 5 core modules complete and deployed.
 | Age verification checkbox | Legal | Easy | Low | S | ✅ | ✅ Done — `ageConfirmed: z.literal(true)` added to `POST /api/auth/register` schema. UI checkbox also enforces it. Mobile needs to send the field. |
 | Privacy Policy URL for App Store | Legal | Easy | Low | S | ✅ | ✅ Done — `/privacy` page exists and is publicly accessible at `https://neighborhoodhub.bg/privacy`. Use this URL in App Store / Google Play submission forms. |
 | Uptime monitoring | Infra | Easy | Low | S | ✅ | ✅ Done (endpoint) — `GET /api/health` returns `{ status, db, ts }` with DB connectivity check. Remaining: register URL on UptimeRobot / Betterstack free tier (5-minute manual setup, external service). |
+| Event `maxCapacity` reducible below current RSVP count | Bug | Easy | High | S | ✅ | Edit form allows organizer to set `maxCapacity` to a value lower than the current attendee count with no warning and no API guard. Creates a ghost over-capacity state — attendee data is valid but violates the capacity constraint. Fix: in `PATCH /api/events/[id]`, when `maxCapacity` is being reduced, fetch current attendee count and return 422 `CAPACITY_BELOW_CURRENT_RSVP` if `newCapacity < currentCount`. Promoted from Role 11 persona audit 2026-05-24. |
 
 ---
 
@@ -136,10 +137,15 @@ All 5 core modules complete and deployed.
 | Infrastructure cost model | Docs | Easy | Low | M | ✅ | ✅ Done — `docs/INFRASTRUCTURE-COSTS.md` documents free tier limits and projected costs at 1k/10k/100k MAU for all 6 services. Summary: ~$2/mo at 1k, ~$99/mo at 10k, includes cost risk factors. |
 | `push.ts`: Expo API response ignored — dead tokens accumulate | Bug/Infra | Easy | Med | S | — | `sendPushNotification()` fires the Expo push API but completely ignores the response body. Expo returns a `status` per token: `ok`, `error`, `DeviceNotRegistered`, `InvalidCredentials`. `DeviceNotRegistered` means the user uninstalled the app — the token is dead. Ignoring this causes dead tokens to pile up in `push_tokens` indefinitely; every notification attempt wastes a round-trip. Fix: parse `response.data[]`, find tokens with `status='error'` and `details.error='DeviceNotRegistered'`, delete those rows from `push_tokens`. One extra DB delete per push batch. Found: brutal audit 2026-05-24. |
 | `push.ts`: push tokens not validated before storage | Security/Bug | Easy | Low | S | — | `POST /api/push-tokens` stores any string as a push token with no format validation. Expo push tokens always match `ExponentPushToken\[[\w\-]+\]`. An attacker or misconfigured client can insert arbitrary strings that will permanently fail on every notification attempt (and are never cleaned up — see C3 above). Fix: add `z.string().regex(/^ExponentPushToken\[[\w\-]+\]$/)` to the token schema before insert. Found: brutal audit 2026-05-24. |
+| No UI to fulfill drive pledges — API-only | Bug/UX | Easy | High | S | ✅ | `PATCH /api/drives/[id]/pledges/[pledgeId]` with `{ status: 'fulfilled' }` is organizer-only and works correctly, but the drive detail page has no button to trigger it. Organizers cannot mark pledges as fulfilled from the UI — only via direct API call. Add "Mark fulfilled" button per pledge row in the pledge list, visible to the organizer only. Promoted from Role 13 persona audit 2026-05-24. |
+| Drive `driveType` changeable after pledges exist | Bug/UX | Easy | Low | S | ✅ | The drive edit form allows changing `driveType` (e.g. from `items` to `money`) with no restriction, even after pledgers have committed based on the original type. Add a guard: if any active pledges exist (`status='pledged'`), block `driveType` change and return 422 with a clear message. Promoted from Role 13 persona audit 2026-05-24. |
+| Block button visible to unauthenticated visitors | Bug/UX | Easy | Low | S | ✅ | `/users/[id]` renders a Block button even for unauthenticated visitors who have no session. Clicking it silently fails (401) with no feedback. Hide behind auth check — same pattern as the Report button. Promoted from Role 1 persona audit 2026-05-24. |
 
 ---
 
-### P3 – Planned
+### P3 – Planned Features
+
+> Три подсекции по-долу — всички P3 приоритет, разделени по тип за четимост: Planned Features · Technical Debt · Security Findings.
 
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
@@ -202,7 +208,7 @@ All 5 core modules complete and deployed.
 
 ---
 
-### P3 – Technical Debt (from brutal audit 2026-05-24)
+### P3 – Technical Debt
 
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
@@ -221,7 +227,7 @@ All 5 core modules complete and deployed.
 
 ---
 
-### P3 – Security Audit Open Findings (from 2026-04-30 audit)
+### P3 – Security Audit Open Findings
 
 > Full report: [`docs/SECURITY_AUDIT_2026-04-30.md`](SECURITY_AUDIT_2026-04-30.md)
 
@@ -284,7 +290,7 @@ All 5 core modules complete and deployed.
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
 | Detail pages missing "Login to act" CTA | UX/Growth | Easy | Low | S | ✅ | Skills, tools, events, food, and drives detail pages show no action button at all for guests — the RSVP/Request/Reserve/Pledge button simply disappears. Replace with a "Login to request" / "Login to RSVP" link → `/login?next=[current-path]`. Guests who find a specific listing via search/share have no conversion path. Found: Guest persona audit 2026-05-24. |
-| "Block" button visible to guests on public profiles | Bug/UX | Easy | Low | S | ✅ | `/users/[id]` renders a Block button for unauthenticated visitors. Guests cannot block anyone — the button either 401s silently or is non-functional. Hide behind auth check. Found: Guest persona audit 2026-05-24. |
+| "Block" button visible to guests on public profiles **(→ Promoted to P2)** | Bug/UX | Easy | Low | S | ✅ | `/users/[id]` renders a Block button for unauthenticated visitors. Guests cannot block anyone — the button either 401s silently or is non-functional. Hide behind auth check. Found: Guest persona audit 2026-05-24. |
 | Public read-only map page | UX/Growth | Medium | Low | M | — | The Radar/Map is only visible after login. For a neighborhood platform, a public map showing anonymized pins (skills/tools/events by neighborhood) is the single most compelling "show don't tell" feature for conversion. Add a public `/map` route with read-only pins, no personal data exposed. Found: Guest persona audit 2026-05-24. |
 | AI Assistant invisible before registration | UX/Growth | Easy | Low | S | ✅ | The AI neighborhood assistant is a key differentiator but completely hidden from guests. Add a static demo/preview page or a "sample conversation" on the landing page to show the feature before signup. Found: Guest persona audit 2026-05-24. |
 
@@ -355,7 +361,7 @@ All 5 core modules complete and deployed.
 | Return condition: lender cannot record damage | UX/Trust | Medium | Low | M | — | The return flow is borrower-initiated only (`Mark returned` button). The lender has no way to confirm the return condition, note damage, or dispute the return. Add a two-step return: borrower marks returned, lender confirms receipt with optional `conditionNote varchar(500)`. Stored on the reservation record. Found: Tool Lender persona audit 2026-05-24. |
 | Delete tool: no warning about active reservations count | UX | Easy | Low | S | ✅ | The delete confirmation dialog says "This will permanently remove the tool" but does not tell the lender how many pending/approved reservations exist and will be cancelled. Fetch and display the count in the confirmation: "This will also cancel 3 active reservations and notify borrowers." Found: Tool Lender persona audit 2026-05-24. |
 | No return-overdue notification | UX/Infra | Easy | Low | S | ✅ | When a tool's reservation `endDate` passes and status is still `approved` (not returned), neither the lender nor borrower receives any reminder. The `expire-stale` cron only cancels after 14 days. Add a 24h-before-due reminder to borrower, and a "overdue" alert to lender when `endDate + 1 day` passes — similar to the event reminder pattern already in ROADMAP. Found: Tool Lender persona audit 2026-05-24. |
-| No borrowing history summary per tool | UX | Easy | Low | S | ✅ | Tool owners have no way to see past borrowers, frequency of use, or damage history at a glance. Already in ROADMAP as "Tool borrowing history on owner view" (P3) — confirmed as needed from persona audit. |
+| No borrowing history summary per tool **(→ вече в P3)** | UX | Easy | Low | S | ✅ | Tool owners have no way to see past borrowers, frequency of use, or damage history at a glance. Already in ROADMAP as "Tool borrowing history on owner view" (P3) — confirmed as needed from persona audit. |
 
 #### Role 8 — Tool Borrower (Finds and reserves tools from lenders)
 
@@ -370,9 +376,9 @@ All 5 core modules complete and deployed.
 
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
-| No allergen field on food share form | Safety/Feature | Easy | Low | S | ✅ | The Terms of Service mention that sharers are responsible for labeling allergens, but there is no allergen field in the create/edit form. A user with a nut allergy has no way to filter safely. Already in ROADMAP as "Food allergen tags + filter" (P3) — confirmed as critical from persona audit. |
+| No allergen field on food share form **(→ вече в P3)** | Safety/Feature | Easy | Low | S | ✅ | The Terms of Service mention that sharers are responsible for labeling allergens, but there is no allergen field in the create/edit form. A user with a nut allergy has no way to filter safely. Already in ROADMAP as "Food allergen tags + filter" (P3) — confirmed as critical from persona audit. |
 | Edit food form uses URL input instead of image upload | Bug/UX | Easy | Low | S | ✅ | The create form uses the `ImageUpload` component (drag-drop, uploads to R2). The edit form uses a plain text field for image URL — requiring the sharer to paste an external URL instead of uploading a new photo. Replace with `ImageUpload` in the edit form, consistent with create. Found: Food Sharer persona audit 2026-05-24. |
-| No expiry urgency signal on listings | UX | Easy | Low | S | ✅ | Food listings show `availableUntil` as a static timestamp. A listing expiring in 2 hours looks identical to one expiring next week. Already in ROADMAP as "Food expiry countdown" (P4) — confirmed critical from persona audit. |
+| No expiry urgency signal on listings **(→ вече в P4)** | UX | Easy | Low | S | ✅ | Food listings show `availableUntil` as a static timestamp. A listing expiring in 2 hours looks identical to one expiring next week. Already in ROADMAP as "Food expiry countdown" (P4) — confirmed critical from persona audit. |
 | Pickup is owner-only confirmation — no receiver acknowledgement | UX/Trust | Easy | Low | S | ✅ | Only the owner can mark a reservation as `picked_up`. If the owner forgets to mark it, the reservation stays `reserved` indefinitely, blocking the quantity slot. Add a receiver-side "Confirm pickup" button that also triggers the `picked_up` transition, with notification to owner. Found: Food Sharer persona audit 2026-05-24. |
 
 #### Role 10 — Food Receiver (Reserves and picks up shared food)
@@ -380,7 +386,7 @@ All 5 core modules complete and deployed.
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
 | No allergen filter on browse page | Safety/UX | Easy | Low | S | ✅ | Receivers with dietary restrictions (nuts, gluten, dairy) cannot filter food listings by allergen. Depends on allergen field being added to the schema (Role 9 item above) — both must ship together. Found: Food Receiver persona audit 2026-05-24. |
-| No "new food near me" notification | UX/Retention | Medium | Low | M | — | Receivers have no way to be notified when new food matching their location is listed. They must manually check the food page. Already in ROADMAP as `"New food near me" opt-in alert` (P3) — confirmed critical from persona audit. |
+| No "new food near me" notification **(→ вече в P3)** | UX/Retention | Medium | Low | M | — | Receivers have no way to be notified when new food matching their location is listed. They must manually check the food page. Already in ROADMAP as `"New food near me" opt-in alert` (P3) — confirmed critical from persona audit. |
 | Pickup time cannot be edited after reservation | UX | Easy | Low | S | ✅ | After submitting a food reservation, the receiver cannot change the pickup time or update their notes. The only option is to cancel and re-reserve (losing their spot if the item is almost full). Add `PATCH /api/food-shares/[id]/reservations/[reservationId]` allowing the requester to update `pickupTime` and `notes` while status is `pending`. Found: Food Receiver persona audit 2026-05-24. |
 | No coordination shortcut after approval | UX | Easy | Low | S | ✅ | After a reservation is approved, receiver and owner need to confirm exact pickup logistics. No DM shortcut exists on the reservation card. Add "Message sharer" link on approved reservation card, pre-opening a DM with the owner — same pattern as Tool Borrower coordination fix. Found: Food Receiver persona audit 2026-05-24. |
 
@@ -388,8 +394,8 @@ All 5 core modules complete and deployed.
 
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
-| No attendee list for organizer | UX | Easy | Low | M | ✅ | Organizers can see the attendee COUNT on the detail page but have no way to view the actual attendee list (names, RSVP time). They cannot coordinate logistics, send bulk messages, or export a list. Add an organizer-only "Attendees" section on the event detail page listing all attending users with their RSVP date. Already planned as "Attendee CSV export" (P3) — confirmed critical. Found: Event Organizer persona audit 2026-05-24. |
-| Capacity can be reduced below current RSVP count | Bug | Easy | High | S | ✅ | The edit form allows organizer to set `maxCapacity` to a value lower than the current number of attendees with no warning and no guard in the API. This creates a ghost over-capacity state. Fix: in `PATCH /api/events/[id]`, if `maxCapacity` is being reduced, check current attendee count and return 422 if `newCapacity < currentCount`. Found: Event Organizer persona audit 2026-05-24. |
+| No attendee list for organizer **(→ вече в P3)** | UX | Easy | Low | M | ✅ | Organizers can see the attendee COUNT on the detail page but have no way to view the actual attendee list (names, RSVP time). They cannot coordinate logistics, send bulk messages, or export a list. Add an organizer-only "Attendees" section on the event detail page listing all attending users with their RSVP date. Already planned as "Attendee CSV export" (P3) — confirmed critical. Found: Event Organizer persona audit 2026-05-24. |
+| Capacity can be reduced below current RSVP count **(→ Promoted to P1)** | Bug | Easy | High | S | ✅ | The edit form allows organizer to set `maxCapacity` to a value lower than the current number of attendees with no warning and no guard in the API. This creates a ghost over-capacity state. Fix: in `PATCH /api/events/[id]`, if `maxCapacity` is being reduced, check current attendee count and return 422 if `newCapacity < currentCount`. Found: Event Organizer persona audit 2026-05-24. |
 | No online/in-person toggle on event | UX/Feature | Easy | Low | S | ✅ | Events have no field to distinguish in-person from online (with a meeting link). Attendees cannot tell if they need to physically attend or join via Zoom. Add `eventType enum('in_person', 'online', 'hybrid')` and optional `meetingUrl` to the events schema. Found: Event Organizer persona audit 2026-05-24. |
 | No location picker — free-text address only | UX | Easy | Low | S | ✅ | The event create/edit form has a free-text `address` field. The `locations` table already exists (used by skills/tools/food). Events should also have a `locationId` FK to enable location-based filtering and map display. Found: Event Organizer persona audit 2026-05-24. |
 | No post-event rating/feedback from attendees | UX/Retention | Easy | Low | S | ✅ | After an event ends, there is no feedback mechanism. Organizers receive no signal on quality; attendees have no way to rate. Add a post-event rating prompt (same `RatingForm` component) shown to attendees when `event.status = 'completed'` and their RSVP was `attending`. Found: Event Organizer persona audit 2026-05-24. |
@@ -400,17 +406,17 @@ All 5 core modules complete and deployed.
 |------|------|-----------|------|--------|---------|-------------|
 | No date range filter on events browse | UX | Easy | Low | S | ✅ | Attendees cannot filter events by date range (e.g., "this weekend" or "next week"). The API service layer already accepts a `from` date param — it's just not exposed in the UI. Add date-from/date-to pickers to the events listing filter bar. Found: Event Attendee persona audit 2026-05-24. |
 | No location filter on events browse | UX | Easy | Low | S | ✅ | Events listing has no location filter — attendees see all events platform-wide. The `locationId` FK should be added to events (see Organizer item above), then exposed as a filter. Found: Event Attendee persona audit 2026-05-24. |
-| No event reminder notification | UX/Retention | Easy | Low | S | ✅ | Attendees receive no reminder before an event. Already in ROADMAP as "Event 24h reminder notification" (P3) — confirmed critical from persona audit. |
+| No event reminder notification **(→ вече в P3)** | UX/Retention | Easy | Low | S | ✅ | Attendees receive no reminder before an event. Already in ROADMAP as "Event 24h reminder notification" (P3) — confirmed critical from persona audit. |
 | No post-event follow-up for attendees | UX | Easy | Low | S | ✅ | After attending an event there is no recap, no badge for attendance, no "you attended X events" stat visible anywhere. Add `attended_events_count` to profile stats. Found: Event Attendee persona audit 2026-05-24. |
 
 #### Role 13 — Drive Organizer (Creates and manages community campaigns)
 
 | Item | Type | Difficulty | Risk | Effort | Copilot | Description |
 |------|------|-----------|------|--------|---------|-------------|
-| No UI to fulfill pledges — API-only | Bug/UX | Easy | High | S | ✅ | `PATCH /api/drives/[id]/pledges/[pledgeId]` with `{ status: 'fulfilled' }` exists and is organizer-only. But the drive detail page has no button to trigger this — organizers cannot mark pledges as fulfilled from the UI. Add "Mark fulfilled" button per pledge row in the pledge list (organizer view only). Found: Drive Organizer persona audit 2026-05-24. |
+| No UI to fulfill pledges — API-only **(→ Promoted to P2)** | Bug/UX | Easy | High | S | ✅ | `PATCH /api/drives/[id]/pledges/[pledgeId]` with `{ status: 'fulfilled' }` exists and is organizer-only. But the drive detail page has no button to trigger this — organizers cannot mark pledges as fulfilled from the UI. Add "Mark fulfilled" button per pledge row in the pledge list (organizer view only). Found: Drive Organizer persona audit 2026-05-24. |
 | `currentAmount` is manually maintained — not aggregated | Bug/Architecture | Medium | Med | M | — | Drive progress (`currentAmount`) must be manually updated by the organizer in the edit form. It is not computed from pledges. For money drives this means the progress bar is whatever the organizer typed, not the actual sum of pledges. Already in ROADMAP as `drive_pledges.amount schema fix` (P3) — confirmed critical. |
 | No bulk message to pledgers when drive details change | UX | Easy | Low | S | ✅ | If the drop-off address or deadline changes, the organizer has no way to notify pledgers. They must rely on pledgers checking the page. Add a "Notify pledgers" action on the edit page that sends a `drive_update` notification to all active pledgers with the organizer's custom message. Found: Drive Organizer persona audit 2026-05-24. |
-| Drive type cannot be changed after pledges exist | Bug/UX | Easy | Low | S | ✅ | The edit form allows changing `driveType` (e.g., from `items` to `money`) with no restriction, even after pledgers have committed based on the original type. Add a guard: if any active pledges exist, `driveType` change should be blocked with a clear message. Found: Drive Organizer persona audit 2026-05-24. |
+| Drive type cannot be changed after pledges exist **(→ Promoted to P2)** | Bug/UX | Easy | Low | S | ✅ | The edit form allows changing `driveType` (e.g., from `items` to `money`) with no restriction, even after pledgers have committed based on the original type. Add a guard: if any active pledges exist, `driveType` change should be blocked with a clear message. Found: Drive Organizer persona audit 2026-05-24. |
 
 #### Role 14 — Drive Contributor / Pledger (Pledges to community campaigns)
 

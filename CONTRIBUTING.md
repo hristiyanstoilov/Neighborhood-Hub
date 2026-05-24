@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22+
 - npm 10+
 - A [Neon](https://neon.tech) PostgreSQL database (free tier works)
 - A [Cloudflare R2](https://www.cloudflare.com/developer-platform/r2/) bucket (for image uploads)
@@ -26,7 +26,7 @@ cp packages/nextjs/.env.example packages/nextjs/.env.local
 # Fill in DATABASE_URL, JWT_SECRET, UPSTASH_*, RESEND_*, CLOUDFLARE_R2_*, etc.
 
 # 5. Run database migrations
-cd packages/nextjs && npx drizzle-kit migrate && cd ../..
+cd packages/nextjs && npm run db:migrate && cd ../..
 
 # 6. (Optional) Seed locations + categories
 cd packages/nextjs && npx tsx src/db/seed.ts && cd ../..
@@ -66,7 +66,7 @@ cd packages/nextjs
 
 # After editing src/db/schema.ts:
 npx drizzle-kit generate   # generates SQL migration file
-npx drizzle-kit migrate    # applies to database
+npm run db:migrate          # applies to database (drizzle-kit migrate hangs with Neon)
 
 # Commit the generated migration file
 git add src/db/migrations/

@@ -18,6 +18,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "bg.neighborhoodhub.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -40,6 +41,12 @@
           "color": "#15803d"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "df4077d2-41bb-4b5d-bcd5-d7930ac99e39"
+      }
+    }
   }
 }

@@ -163,7 +163,7 @@
       "invalid_token": "Invalid reset link. Please request a new one.",
       "token_expired": "This reset link has expired. Please request a new one."
     },
-    "register_age": "I confirm I am at least 16 years old",
+    "register_age": "I confirm I am at least 18 years old",
     "register_agree": "By registering, you agree to our",
     "and": "and"
   },

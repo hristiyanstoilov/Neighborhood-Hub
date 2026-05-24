@@ -33,7 +33,7 @@ export default function RegisterPage() {
     try {
       // Age confirmation validation (required)
       if (!ageConfirmed) {
-        setAgeError('You must be 16 or older to register')
+        setAgeError('You must be 18 or older to register')
         setLoading(false)
         return
       }
@@ -162,7 +162,7 @@ export default function RegisterPage() {
           </div>
           <div className="text-sm">
             <label htmlFor="register-age" className="font-medium">
-              I confirm I am 16 years of age or older — Потвърждавам, че съм навършил/а 16 години
+              I confirm I am 18 years of age or older — Потвърждавам, че съм навършил/а 18 години
             </label>
             {ageError && <p id="register-age-error" className="text-xs text-red-600 mt-1">{ageError}</p>}
           </div>

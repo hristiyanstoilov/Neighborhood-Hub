@@ -114,7 +114,7 @@ export default function LeaderboardPage() {
             const initials = (e.name ?? '?')[0].toUpperCase()
             const levelKey = String(Math.min(e.level, 6)) as '1' | '2' | '3' | '4' | '5' | '6'
             return (
-              <li key={rank} className="flex items-center gap-3 bg-white rounded-lg border border-gray-200 px-4 py-3 hover:border-green-300 transition-colors">
+              <li key={e.userId} className="flex items-center gap-3 bg-white rounded-lg border border-gray-200 px-4 py-3 hover:border-green-300 transition-colors">
                 <Link href={`/users/${e.userId}`} className="contents">
                 <span className="w-8 text-center text-sm font-semibold text-gray-500">
                   {medal ?? `#${rank}`}
