@@ -52,6 +52,8 @@ export async function refreshAccessToken(): Promise<string | null> {
 
       return newAccess ?? null
     } catch {
+      // Network/SSL error — cannot verify token validity; clear to force re-login
+      await Storage.delete('refresh_token')
       return null
     }
   })().finally(() => { _refreshInFlight = null })

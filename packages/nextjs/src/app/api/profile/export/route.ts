@@ -39,6 +39,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       myMessages,
       messagesReceived,
       consentRows,
+      myFoodOwnerReservations,
     ] = await Promise.all([
       db.select({ email: users.email, role: users.role, createdAt: users.createdAt, emailVerifiedAt: users.emailVerifiedAt }).from(users).where(eq(users.id, uid)).limit(1),
       db.select({ name: profiles.name, bio: profiles.bio, avatarUrl: profiles.avatarUrl, isPublic: profiles.isPublic, avgRating: profiles.avgRating, ratingCount: profiles.ratingCount }).from(profiles).where(eq(profiles.userId, uid)).limit(1),
@@ -68,6 +69,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
         ))
         .limit(50000),
       db.select().from(userConsents).where(eq(userConsents.userId, uid)),
+      db.select().from(foodReservations).where(eq(foodReservations.ownerId, uid)),
     ])
 
     const payload = {
@@ -86,7 +88,7 @@ export const GET = requireVerifiedAuth(async (_req: NextRequest, { user }) => {
       communityDrives: myDrives,
       drivePledges: myPledges,
       foodShares: myFood,
-      foodReservations: myFoodReservations,
+      foodReservations: { asRequester: myFoodReservations, asOwner: myFoodOwnerReservations },
       ratingsGiven,
       ratingsReceived,
       messagesSent: myMessages,

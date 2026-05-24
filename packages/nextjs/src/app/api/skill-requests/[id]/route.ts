@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { skillRequests, users, skills } from '@/db/schema'
 import { and, eq, inArray } from 'drizzle-orm'
-import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { awardPoints, checkAndAwardBadges } from '@/lib/badges'
 import { SKILL_COMPLETE_POINTS } from '@/lib/constants'
@@ -21,7 +21,7 @@ const CANCELLABLE_STATUSES: readonly string[] = [SkillRequestStatus.PENDING, Ski
 
 // ─── PATCH /api/skill-requests/[id] — status transition ─────────────────────
 
-export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const PATCH = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const id = params.id
     if (!uuidSchema.safeParse(id).success) {
