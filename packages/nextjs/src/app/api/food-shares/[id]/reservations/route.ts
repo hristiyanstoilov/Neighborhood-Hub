@@ -9,6 +9,7 @@ import { uuidSchema } from '@/lib/schemas/skill'
 import { queryFoodReservations } from '@/services/food'
 import { isBlocked } from '@/services/blocks'
 import { createNotification } from '@/lib/create-notification'
+import { checkAndAwardBadges } from '@/lib/badges'
 import { isUniqueViolation } from '@/lib/db-errors'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -81,6 +82,8 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       entityType: 'food_reservation',
       entityId: reservation.id,
     }).catch((e) => console.error('[side-effect]', e))
+
+    void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
 
     await writeAuditLog({
       userId: user.sub,

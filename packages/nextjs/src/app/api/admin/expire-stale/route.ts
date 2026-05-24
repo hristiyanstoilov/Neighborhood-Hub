@@ -38,12 +38,12 @@ export const POST = requireAdmin(async (req: NextRequest, { user }) => {
       db
         .update(toolReservations)
         .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
-        .where(and(eq(toolReservations.status, 'pending'), lt(toolReservations.createdAt, toolCutoff)))
+        .where(and(eq(toolReservations.status, 'pending'), lt(toolReservations.updatedAt, toolCutoff)))
         .returning({ id: toolReservations.id, borrowerId: toolReservations.borrowerId, ownerId: toolReservations.ownerId }),
       db
         .update(foodReservations)
         .set({ status: 'cancelled', cancelledById: user.sub, updatedAt: now })
-        .where(and(eq(foodReservations.status, 'pending'), lt(foodReservations.createdAt, foodCutoff)))
+        .where(and(eq(foodReservations.status, 'pending'), lt(foodReservations.updatedAt, foodCutoff)))
         .returning({ id: foodReservations.id, requesterId: foodReservations.requesterId, ownerId: foodReservations.ownerId }),
     ])
 

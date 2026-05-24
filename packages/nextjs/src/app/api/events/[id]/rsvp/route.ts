@@ -104,7 +104,7 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
 
 // ─── DELETE /api/events/[id]/rsvp — cancel RSVP ─────────────────────────────
 
-export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const DELETE = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const ip = getClientIp(req)
 
@@ -118,13 +118,18 @@ export const DELETE = requireAuthWithRateLimit(async (req: NextRequest, { user, 
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     }
 
+    // CAS guard: AND status='attending' prevents double-cancel race + double notification
     const [updated] = await db
       .update(eventAttendees)
       .set({ status: 'cancelled', updatedAt: new Date() })
-      .where(eq(eventAttendees.id, existing.id))
+      .where(and(eq(eventAttendees.id, existing.id), eq(eventAttendees.status, 'attending')))
       .returning()
 
-    if (event) {
+    if (!updated) {
+      return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+    }
+
+    if (event && event.organizerId !== user.sub) {
       void createNotification({
         userId: event.organizerId,
         type: 'event_rsvp_cancelled',
