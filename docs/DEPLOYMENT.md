@@ -1,6 +1,6 @@
 # Deployment Guide — Neighborhood Hub
 
-Last updated: April 2026
+Last updated: May 2026
 
 ---
 
@@ -20,10 +20,10 @@ Always run migrations before deploying a new build:
 
 ```bash
 cd packages/nextjs
-npx drizzle-kit migrate
+npm run db:migrate
 ```
 
-Drizzle applies pending migration files from `src/db/migrations/` against `DATABASE_URL`.
+Drizzle applies pending migration files from `src/db/migrations/` against `DATABASE_URL`. **Do not use `npx drizzle-kit migrate` directly** — it hangs with Neon HTTP driver. `npm run db:migrate` runs `scripts/migrate.ts` which uses the correct driver.
 
 ### 2. Verify environment variables in Netlify dashboard
 
@@ -44,6 +44,15 @@ Go to **Site settings → Environment variables** and confirm all of the followi
 | `CLOUDFLARE_R2_ACCESS_KEY` | ✅ | R2 access key |
 | `CLOUDFLARE_R2_SECRET_KEY` | ✅ | R2 secret key |
 | `CLOUDFLARE_R2_PUBLIC_URL` | ✅ | Public base URL for R2 objects (e.g. `https://pub-xxx.r2.dev`) |
+| `CONTACT_EMAIL` | ✅ | Recipient for contact form submissions |
+| `NEXT_PUBLIC_POSTHOG_KEY` | ⚙️ Optional | PostHog project API key for analytics |
+| `NEXT_PUBLIC_POSTHOG_HOST` | ⚙️ Optional | PostHog ingest host (e.g. `https://eu.i.posthog.com`) |
+| `NEXT_PUBLIC_SENTRY_DSN` | ⚙️ Optional | Sentry DSN for client-side error tracking |
+| `SENTRY_DSN` | ⚙️ Optional | Sentry DSN for server-side error tracking |
+| `SENTRY_AUTH_TOKEN` | ⚙️ Optional | Sentry auth token for source map upload |
+| `SENTRY_ORG` | ⚙️ Optional | Sentry organization slug |
+| `SENTRY_PROJECT` | ⚙️ Optional | Sentry project slug |
+| `DISABLE_RATELIMIT` | ⚙️ Dev/CI only | Set to `true` to bypass Upstash rate limits (never set in production) |
 
 ### 3. Build command
 
@@ -52,14 +61,14 @@ The `netlify.toml` already configures this:
 ```toml
 [build]
   base    = "packages/nextjs"
-  command = "rm -rf .next src/app/admin ../../package-lock.json && npm run build"
+  command = "npm run build"
   publish = ".next"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 ```
 
-> Note: the strip command targets `src/app/admin` but admin lives at `src/app/(web)/admin` (route group). Admin routes **do deploy** to production — they are protected by `requireAdmin` middleware, which is sufficient for this project.
+Admin routes (`src/app/(web)/admin`) **deploy to production** — they are protected by `requireAdmin` middleware, which is the correct approach.
 
 ---
 

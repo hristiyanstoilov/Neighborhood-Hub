@@ -130,4 +130,4 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for:
 - Technical Debt Priority (TanStack Query refactor waves)
 - Post-engagement feature backlog
 
-See [docs/BACKLOG_POST_ENGAGEMENT.md](docs/BACKLOG_POST_ENGAGEMENT.md) for items after v0.1.
+See the **Improvement Backlog** section in [docs/ROADMAP.md](docs/ROADMAP.md) for all post-v0.1 items (P1–P5 priorities + User Persona Analysis).

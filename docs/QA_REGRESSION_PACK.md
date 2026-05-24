@@ -1,7 +1,7 @@
 # Neighborhood Hub - QA Regression Pack
 
-Version: 1.1  
-Last updated: April 18, 2026  
+Version: 1.2  
+Last updated: May 24, 2026  
 Status: Active
 
 ---
@@ -26,6 +26,12 @@ Included:
 6. Admin access control: non-admin guard and admin route sanity checks.
 7. Mobile parity: loading, error, empty states on key screens.
 8. Food Sharing: create/list, reservation lifecycle, ownership guards, duplicate prevention.
+9. Tools: create/list, reservation lifecycle, date-overlap guard, return flow.
+10. Events: create/list, RSVP lifecycle, capacity guard, cancellation.
+11. Drives: create/list, pledge lifecycle, fulfill flow.
+12. Notifications: creation triggers, mark-read, type filtering.
+13. Direct Messages: conversation creation, message send, blocked-user guard.
+14. Ratings: submit after completion, profile aggregate update.
 
 Excluded:
 
@@ -113,6 +119,61 @@ Execute all critical flows by test ID (section 4).
 7. FOOD-07 Requester cancels reservation → 200, status = cancelled.
 8. FOOD-08 Non-owner cannot approve/reject/mark picked up → 403 FORBIDDEN.
 
+### Tools
+
+1. TOOL-01 Tools list + filters load → 200, paginated.
+2. TOOL-02 Create tool as verified owner → 201, tool object returned.
+3. TOOL-03 Reserve tool (non-overlapping dates) → 201, status = pending.
+4. TOOL-04 Overlapping reservation blocked → 409 DATE_CONFLICT.
+5. TOOL-05 Owner approves reservation → 200, status = approved.
+6. TOOL-06 Borrower marks returned → 200, status = returned, points awarded.
+7. TOOL-07 Non-owner cannot approve/reject/mark returned → 403 FORBIDDEN.
+8. TOOL-08 Delete tool with active reservations → cancels reservations, notifies borrowers.
+
+### Events
+
+1. EVENT-01 Events list + date filter load → 200, paginated.
+2. EVENT-02 Create event as verified user → 201, event object returned.
+3. EVENT-03 RSVP as attendee → 200, status = attending.
+4. EVENT-04 Cancel RSVP → 200, status = cancelled, organizer notified.
+5. EVENT-05 Re-RSVP after cancel → 200, status = attending again.
+6. EVENT-06 Reduce maxCapacity below current RSVP count → 422 CAPACITY_BELOW_CURRENT_RSVP.
+7. EVENT-07 RSVP to full event → 409 EVENT_FULL.
+8. EVENT-08 Organizer cancels event → 200, all attendees notified.
+
+### Drives
+
+1. DRIVE-01 Drives list + search load → 200, paginated.
+2. DRIVE-02 Create drive as verified user → 201, drive object returned.
+3. DRIVE-03 Create pledge → 201, status = pledged, points awarded.
+4. DRIVE-04 Cancel pledge → 200, status = cancelled.
+5. DRIVE-05 Re-pledge after cancel → 200, status = pledged.
+6. DRIVE-06 Organizer marks pledge fulfilled → 200, status = fulfilled, pledger notified.
+7. DRIVE-07 Change driveType after active pledges exist → 422 PLEDGES_EXIST.
+
+### Notifications
+
+1. NOTIF-01 Skill request accepted → requester receives notification.
+2. NOTIF-02 Food reservation approved → requester receives notification.
+3. NOTIF-03 Tool reservation approved → borrower receives notification.
+4. NOTIF-04 Mark notification as read → 200, notification dismissed.
+5. NOTIF-05 Non-owner cannot read/dismiss another user's notifications → 403.
+
+### Direct Messages
+
+1. DM-01 Create new conversation with another user → 201, conversation returned.
+2. DM-02 Send message in existing conversation → 201, message body returned.
+3. DM-03 Blocked user cannot send messages → 403 BLOCKED.
+4. DM-04 Unverified user cannot create conversation → 403 UNVERIFIED.
+5. DM-05 Conversation list excludes blocked-user conversations.
+
+### Ratings
+
+1. RATING-01 Submit rating after skill_request completed → 201, profile avgRating updated.
+2. RATING-02 Duplicate rating for same request blocked → 409.
+3. RATING-03 Rating for non-completed request blocked → 422.
+4. RATING-04 Both rater and rated user receive checkAndAwardBadges trigger.
+
 ### Auth — Password Reset & Email Verification
 
 6. AUTH-06 `POST /api/auth/forgot-password` with any email format → always 200 (no enumeration).
@@ -141,7 +202,7 @@ Execute all critical flows by test ID (section 4).
 ## 6. Execution Protocol
 
 1. Start with build check.
-2. Execute by module order: Auth → Skills → Requests → Chat → Profile → Admin → Mobile → Food.
+2. Execute by module order: Auth → Skills → Requests → Tools → Events → Drives → Food → DM → Notifications → Ratings → Chat → Profile → Admin → Mobile.
 3. Record each test ID as PASS / FAIL / BLOCKED.
 4. For every FAIL: include exact reproduction steps and expected vs actual behavior.
 5. End with Go/No-Go release decision.

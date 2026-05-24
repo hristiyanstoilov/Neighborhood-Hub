@@ -87,7 +87,7 @@ All sensitive mutations are written to the `audit_log` table:
 
 ## Known Issues & Audit Status
 
-A full security audit was conducted on **2026-04-30**. See [`docs/SECURITY_AUDIT_2026-04-30.md`](docs/SECURITY_AUDIT_2026-04-30.md) for the complete report.
+A full security audit was conducted on **2026-04-30**. The report is kept private (not committed to the public repository) to avoid disclosing attack vectors for open findings.
 
 **Summary of findings:**
 
