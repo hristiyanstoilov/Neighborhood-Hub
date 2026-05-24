@@ -152,3 +152,5 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - Self-delete (`DELETE /api/account`) must notify counterparties: add `.returning()` to reservation cancellation UPDATEs and fire `createNotification` for each — mirrors admin-delete path.
 - Mobile `refreshAccessToken` catch: `Storage.delete('refresh_token')` on network error too — not just on HTTP non-OK — prevents infinite stale-token retry loop on repeated network failures.
 - Verify middleware strength symmetry: PATCH/DELETE on a resource should use same or stronger middleware than the corresponding POST — asymmetry found on RSVP DELETE and skill-request PATCH.
+- Server Action cancel operations need CAS `AND status='expected'` in WHERE — rate limit was added but status guard was not; REST route had it, Action did not (mirror rule catch).
+- Skill-request `complete` notification recipient: `user.sub === existing.userFromId ? existing.userToId : existing.userFromId` — always notify the OTHER party, not always `userToId`.
