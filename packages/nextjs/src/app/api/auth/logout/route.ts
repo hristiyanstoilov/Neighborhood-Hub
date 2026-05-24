@@ -29,7 +29,7 @@ export const POST = requireAuth(async (req: NextRequest, { user }) => {
         .where(eq(refreshTokens.token, rawRefreshToken))
     }
 
-    db
+    void db
       .delete(refreshTokens)
       .where(
         and(
