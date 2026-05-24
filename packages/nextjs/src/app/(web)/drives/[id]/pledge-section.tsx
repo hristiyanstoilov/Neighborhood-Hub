@@ -58,6 +58,7 @@ export default function PledgeSection({
   // Only fires when the user actually submits the form (state changes from null)
   useEffect(() => {
     if (createState?.ok === true) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActivePledge({ id: createState.pledgeId, pledgeDescription: createState.pledgeDescription })
       showToast({ variant: 'success', title: t('pledge_success_title'), message: t('pledge_success_message') })
       posthog?.capture('drive_pledged', {})
@@ -66,6 +67,7 @@ export default function PledgeSection({
 
   useEffect(() => {
     if (cancelState?.ok === true) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActivePledge(null)
       showToast({ variant: 'success', title: t('pledge_cancelled_title'), message: t('pledge_cancelled_message') })
     } else if (cancelState?.ok === false) {
