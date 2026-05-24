@@ -32,6 +32,7 @@ export default function RsvpButton({ eventId, organizerId, status, userId, initi
 
   useEffect(() => {
     if (rsvpState?.ok === true) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRsvpStatus('attending')
       showToast({ variant: 'success', title: t('rsvp_success_title'), message: t('rsvp_success_message') })
     } else if (rsvpState?.ok === false) {
@@ -48,6 +49,7 @@ export default function RsvpButton({ eventId, organizerId, status, userId, initi
 
   useEffect(() => {
     if (cancelState?.ok === true) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setRsvpStatus('cancelled')
       showToast({ variant: 'success', title: t('rsvp_cancelled_title'), message: t('rsvp_cancelled_message') })
     } else if (cancelState?.ok === false) {
