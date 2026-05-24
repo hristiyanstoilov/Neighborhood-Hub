@@ -113,10 +113,13 @@ export async function cancelRsvpAction(
     ])
     if (!existing || existing.status === 'cancelled') return { ok: false, error: 'NOT_FOUND' }
 
-    await db
+    const [updated] = await db
       .update(eventAttendees)
       .set({ status: 'cancelled', updatedAt: new Date() })
-      .where(eq(eventAttendees.id, existing.id))
+      .where(and(eq(eventAttendees.id, existing.id), eq(eventAttendees.status, 'attending')))
+      .returning()
+
+    if (!updated) return { ok: false, error: 'NOT_FOUND' }
 
     if (event) {
       void createNotification({

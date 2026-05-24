@@ -142,7 +142,7 @@ export async function cancelPledgeAction(
     const [pledge] = await db
       .update(drivePledges)
       .set({ status: 'cancelled', updatedAt: new Date() })
-      .where(and(eq(drivePledges.id, pledgeId), eq(drivePledges.userId, user.id)))
+      .where(and(eq(drivePledges.id, pledgeId), eq(drivePledges.userId, user.id), eq(drivePledges.status, 'pledged')))
       .returning({ driveId: drivePledges.driveId })
 
     if (pledge) {
