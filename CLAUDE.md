@@ -144,3 +144,11 @@ When something fails repeatedly or a workaround is found, add a one-line bullet.
 - Admin user delete: use `.returning()` on all three cancellation updates, then notify each counterparty fire-and-forget — `createNotification` import must be added; counterparties must not silently lose pending requests.
 - `cleanupRefreshTokensForUser` is safe before token revocation — it only deletes `expiresAt < now` OR `isRevoked=true AND old`; the active non-revoked token survives either predicate.
 - `cancel` CAS WHERE needs status guard: `inArray(status, CANCELLABLE_STATUSES)` in WHERE — bare `eq(id, id)` allows two concurrent cancel calls to both succeed and double-fire notifications.
+- Mirror rule: when a bug is fixed in a REST route, immediately check the equivalent Server Action — re-pledge CAS, cancel rate limit, UUID validation, and audit log all recurred in both (4 incidents).
+- `badge_awarded` entityId must be `null` — badge type strings (`'first_skill'`) are not UUIDs; passing them to `entity_id uuid` column throws `invalid input syntax for type uuid`.
+- expire-stale activity clock: use `updatedAt` for all 3 types (skills, tools, food) — `createdAt` incorrectly expires recently-touched reservations that were created long ago.
+- `checkAndAwardBadges` needed for rated user too: `POST /api/ratings` must call it for both `user.sub` (rater) AND `payload.ratedUserId` — rated user's profile aggregate changes and may unlock badges.
+- GDPR export completeness: food reservations need both `asRequester` AND `asOwner` — incoming reservations are personal data of the food share owner; same pattern as `toolReservations`.
+- Self-delete (`DELETE /api/account`) must notify counterparties: add `.returning()` to reservation cancellation UPDATEs and fire `createNotification` for each — mirrors admin-delete path.
+- Mobile `refreshAccessToken` catch: `Storage.delete('refresh_token')` on network error too — not just on HTTP non-OK — prevents infinite stale-token retry loop on repeated network failures.
+- Verify middleware strength symmetry: PATCH/DELETE on a resource should use same or stronger middleware than the corresponding POST — asymmetry found on RSVP DELETE and skill-request PATCH.
