@@ -112,8 +112,8 @@ export const PATCH = requireVerifiedAuthWithRateLimit(async (req: NextRequest, {
       updates.status = SkillRequestStatus.COMPLETED
       updates.completedAt = now
       notificationType = 'request_completed'
-      // Notify the other party
-      notificationRecipient = existing.userToId
+      // Notify the other party (whoever didn't call complete)
+      notificationRecipient = user.sub === existing.userFromId ? existing.userToId : existing.userFromId
     } else {
       // cancel
       updates.status = SkillRequestStatus.CANCELLED
