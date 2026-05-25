@@ -18,7 +18,7 @@ import { fetchRatingCheck, ratingsKeys } from '../lib/queries/ratings'
 import { useToast } from '../lib/toast'
 import { showAlert } from '../lib/show-alert'
 import { formatDateTime, formatMeetingType } from '../lib/format'
-import { RatingModal } from '../app/(app)/_components/RatingModal'
+import { RatingModal } from '../app/(app)/_components/_RatingModal'
 import { mobileTheme } from '../lib/theme'
 
 interface Props {
