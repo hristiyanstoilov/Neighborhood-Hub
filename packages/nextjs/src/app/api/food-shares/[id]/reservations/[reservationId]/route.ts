@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { foodShares, foodReservations, users } from '@/db/schema'
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
-import { requireAuthWithRateLimit, getClientIp } from '@/lib/middleware'
+import { requireVerifiedAuthWithRateLimit, getClientIp } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updateFoodReservationSchema } from '@/lib/schemas/food'
 import { uuidSchema } from '@/lib/schemas/skill'
@@ -26,7 +26,7 @@ async function syncFoodShareStatus(foodShareId: string, quantity: number) {
   await db.update(foodShares).set({ status: nextStatus, updatedAt: new Date() }).where(eq(foodShares.id, foodShareId))
 }
 
-export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const PATCH = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const ip = getClientIp(req)
 

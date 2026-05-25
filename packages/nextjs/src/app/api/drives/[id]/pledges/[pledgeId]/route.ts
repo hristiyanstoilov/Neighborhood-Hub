@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { communityDrives, drivePledges, users } from '@/db/schema'
 import { and, eq, isNull } from 'drizzle-orm'
-import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { updatePledgeSchema } from '@/lib/schemas/drive'
 import { uuidSchema } from '@/lib/schemas/skill'
@@ -13,7 +13,7 @@ import { sendDrivePledgeFulfilled } from '@/lib/email'
 // Organizer: mark fulfilled
 // Pledger:   cancel
 
-export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const PATCH = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const ip = getClientIp(req)
 

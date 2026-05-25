@@ -98,19 +98,12 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       throw err
     }
 
-    const [agg] = await db
-      .select({
-        avg: sql<string | null>`AVG(${ratings.score})::numeric(3,2)`,
-        count: sql<number>`COUNT(*)::int`,
-      })
-      .from(ratings)
-      .where(eq(ratings.ratedUserId, payload.ratedUserId))
-
+    // Atomic subquery update — avoids stale-read race when two ratings land simultaneously
     await db
       .update(profiles)
       .set({
-        avgRating: agg?.avg ?? null,
-        ratingCount: agg?.count ?? 0,
+        avgRating: sql`(SELECT AVG(${ratings.score})::numeric(3,2) FROM ${ratings} WHERE ${ratings.ratedUserId} = ${payload.ratedUserId})`,
+        ratingCount: sql`(SELECT COUNT(*)::int FROM ${ratings} WHERE ${ratings.ratedUserId} = ${payload.ratedUserId})`,
       })
       .where(eq(profiles.userId, payload.ratedUserId))
 
