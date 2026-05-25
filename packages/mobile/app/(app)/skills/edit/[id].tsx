@@ -25,7 +25,7 @@ import {
   SkillDescriptionField,
   SkillLocationPicker,
   SkillTitleField,
-} from '../_components/skill-form-core'
+} from '../_components/_skill-form-core'
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: 'available', label: 'Available' },

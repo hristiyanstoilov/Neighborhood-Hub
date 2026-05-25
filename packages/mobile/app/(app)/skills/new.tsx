@@ -20,7 +20,7 @@ import {
   SkillDescriptionField,
   SkillLocationPicker,
   SkillTitleField,
-} from './_components/skill-form-core'
+} from './_components/_skill-form-core'
 
 function readErrorCode(json: unknown): string {
   if (json && typeof json === 'object' && 'error' in json && typeof (json as { error?: unknown }).error === 'string') {

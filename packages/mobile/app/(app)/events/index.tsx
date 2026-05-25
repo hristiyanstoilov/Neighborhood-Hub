@@ -17,7 +17,7 @@ import { PagedListView } from '../../../components/PagedListView'
 import { mobileTheme } from '../../../lib/theme'
 import { fetchEventsList, eventsKeys, type EventListItem } from '../../../lib/queries/events'
 import { formatDateTime } from '../../../lib/format'
-import { useTablet } from '../_hooks/useTablet'
+import { useTablet } from '../_hooks/_useTablet'
 
 const PAGE_SIZE = 20
 

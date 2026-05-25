@@ -26,7 +26,7 @@ import {
   RequestSummaryCard,
   RequestTimeSection,
   type MeetingType,
-} from '../_components/request-form-core'
+} from '../_components/_request-form-core'
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 

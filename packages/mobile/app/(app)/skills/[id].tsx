@@ -21,7 +21,7 @@ import {
   SkillDetailErrorState,
   SkillDetailLoadingState,
   SkillDetailNotFoundState,
-} from './_components/skill-detail-states'
+} from './_components/_skill-detail-states'
 import { SKILL_STATUS_COLORS } from '../../../lib/format'
 
 export default function SkillDetailScreen() {

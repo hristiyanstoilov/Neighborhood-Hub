@@ -11,14 +11,14 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router'
 import SkillCard from '../../components/SkillCard'
 import { useAuth } from '../../contexts/auth'
-import { useMySkillsState } from './_hooks/use-my-skills-state'
-import { MySkillsHeader } from './_components/my-skills-header'
+import { useMySkillsState } from './_hooks/_use-my-skills-state'
+import { MySkillsHeader } from './_components/_my-skills-header'
 import {
   MySkillsEmptyState,
   MySkillsErrorState,
   MySkillsLoadingState,
   MySkillsLoginRequiredState,
-} from './_components/my-skills-states'
+} from './_components/_my-skills-states'
 
 export default function MySkillsScreen() {
   const router = useRouter()

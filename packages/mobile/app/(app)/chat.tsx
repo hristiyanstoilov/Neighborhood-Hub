@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router'
 import { useAuth } from '../../contexts/auth'
-import { useChatScreenState } from './_hooks/use-chat-screen-state'
+import { useChatScreenState } from './_hooks/_use-chat-screen-state'
 import {
   ChatActiveConversationSection,
   ChatConversationListSection,
   ChatLoggedOutState,
-} from './_components/chat-sections'
+} from './_components/_chat-sections'
 
 export default function ChatScreen() {
   const { user } = useAuth()

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/auth'
 import { fetchUserToolReservations, toolsKeys, type UserReservationItem } from '../../../lib/queries/tools'
 import { fetchRatingCheck, ratingsKeys } from '../../../lib/queries/ratings'
-import { RatingModal } from '../_components/RatingModal'
+import { RatingModal } from '../_components/_RatingModal'
 
 type Role = 'borrower' | 'owner'
 

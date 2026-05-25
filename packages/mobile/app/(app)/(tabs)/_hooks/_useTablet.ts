@@ -1,1 +1,1 @@
-export { useTablet } from '../../_hooks/useTablet'
+export { useTablet } from '../../_hooks/_useTablet'

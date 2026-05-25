@@ -17,7 +17,7 @@ import { PagedListView } from '../../../components/PagedListView'
 import { mobileTheme } from '../../../lib/theme'
 import { fetchDrivesList, drivesKeys, type DriveListItem } from '../../../lib/queries/drives'
 import { formatDateOnly } from '../../../lib/format'
-import { useTablet } from '../_hooks/useTablet'
+import { useTablet } from '../_hooks/_useTablet'
 
 const PAGE_SIZE = 20
 
