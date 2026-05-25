@@ -43,6 +43,7 @@ export default function RegisterPage() {
         name: form.get('name') as string,
         email: form.get('email') as string,
         password: form.get('password') as string,
+        ageConfirmed: true as const,
       }
 
       const res = await fetch('/api/auth/register', {
