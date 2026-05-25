@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { and, eq, isNull, ne, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { communityDrives, events, foodShares, locations, profiles, skills, tools } from '@/db/schema'
+import { communityDrives, events, foodShares, locations, profiles, skills, tools, users } from '@/db/schema'
 import { verifyAccessToken } from '@/lib/auth'
 import { getClientIp } from '@/lib/middleware'
 import { searchPublicRatelimit, searchUserRatelimit } from '@/lib/ratelimit'
@@ -120,6 +120,7 @@ export async function GET(req: NextRequest) {
             rank: skillRankExpr,
           })
           .from(skills)
+          .innerJoin(users, and(eq(users.id, skills.ownerId), isNull(users.deletedAt)))
           .leftJoin(profiles, eq(profiles.userId, skills.ownerId))
           .leftJoin(locations, eq(locations.id, skills.locationId))
           .where(and(
@@ -155,6 +156,7 @@ export async function GET(req: NextRequest) {
             rank: toolRankExpr,
           })
           .from(tools)
+          .innerJoin(users, and(eq(users.id, tools.ownerId), isNull(users.deletedAt)))
           .leftJoin(profiles, eq(profiles.userId, tools.ownerId))
           .leftJoin(locations, eq(locations.id, tools.locationId))
           .where(and(

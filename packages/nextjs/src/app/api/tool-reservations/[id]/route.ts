@@ -105,9 +105,12 @@ export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, p
     // Without this, two concurrent calls can both read the existing record, pass the
     // state check above, and both write — causing double notifications and double points.
     const casWhere =
-      action === 'approve' ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.PENDING))
-      : action === 'return' ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.APPROVED))
-      : action === 'cancel' ? and(eq(toolReservations.id, id), inArray(toolReservations.status, [...CANCELLABLE_STATUSES]))
+      action === 'approve' || action === 'reject'
+        ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.PENDING))
+      : action === 'return'
+        ? and(eq(toolReservations.id, id), eq(toolReservations.status, ToolReservationStatus.APPROVED))
+      : action === 'cancel'
+        ? and(eq(toolReservations.id, id), inArray(toolReservations.status, [...CANCELLABLE_STATUSES]))
       : eq(toolReservations.id, id)
 
     const [updated] = await db
