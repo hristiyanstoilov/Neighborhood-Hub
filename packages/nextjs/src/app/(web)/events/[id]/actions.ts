@@ -123,7 +123,7 @@ export async function cancelRsvpAction(
 
     if (!updated) return { ok: false, error: 'NOT_FOUND' }
 
-    if (event) {
+    if (event && event.organizerId !== user.id) {
       void createNotification({
         userId: event.organizerId,
         type: 'event_rsvp_cancelled',

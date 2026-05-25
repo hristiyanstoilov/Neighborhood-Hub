@@ -89,7 +89,7 @@ export default function MyPledgesScreen() {
 function PledgeCard({ item, onOpenDrive }: { item: UserPledgeItem; onOpenDrive: () => void }) {
   const pledgeColor = PLEDGE_STATUS_COLORS[item.pledgeStatus] ?? { bg: '#f3f4f6', text: '#6b7280' }
   const driveColor = DRIVE_STATUS_COLORS[item.driveStatus] ?? { bg: '#f3f4f6', text: '#6b7280' }
-  const deadlineText = item.deadline ? ` · Deadline: ${new Date(item.deadline).toLocaleDateString('en-GB')}` : ''
+  const deadlineText = item.deadline ? ` · Deadline: ${new Date(item.deadline).toLocaleDateString(undefined)}` : ''
 
   return (
     <TouchableOpacity style={styles.card} onPress={onOpenDrive} activeOpacity={0.75}>

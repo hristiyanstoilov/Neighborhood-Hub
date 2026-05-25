@@ -74,12 +74,14 @@ export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { 
       void checkAndAwardBadges(user.sub).catch((e) => console.error('[side-effect]', e))
     }
 
-    void createNotification({
-      userId: event.organizerId,
-      type: 'event_new_rsvp',
-      entityType: 'event',
-      entityId: eventId,
-    }).catch((e) => console.error('[side-effect]', e))
+    if (isNewRsvp) {
+      void createNotification({
+        userId: event.organizerId,
+        type: 'event_new_rsvp',
+        entityType: 'event',
+        entityId: eventId,
+      }).catch((e) => console.error('[side-effect]', e))
+    }
 
     if (isNewRsvp) {
       void sendEventRsvpConfirmed({ to: user.email, eventTitle: event.title, startsAt: event.startsAt })

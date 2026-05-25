@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { toolReservations, tools, users } from '@/db/schema'
 import { and, eq, inArray } from 'drizzle-orm'
-import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'
+import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { ToolReservationStatus } from '@/lib/constants/statuses'
 import { patchToolReservationSchema } from '@/lib/schemas/tool-reservation'
@@ -24,7 +24,7 @@ const CANCELLABLE_STATUSES: readonly string[] = [
 
 // ─── PATCH /api/tool-reservations/[id] — state machine ──────────────────────
 
-export const PATCH = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
+export const PATCH = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {
     const id = params.id
     if (!uuidSchema.safeParse(id).success) {
