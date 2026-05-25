@@ -273,6 +273,10 @@ export default function FoodDetailScreen() {
             </TouchableOpacity>
           </View>
         </View>
+      ) : !user && isOpen ? (
+        <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/(auth)/login')}>
+          <Text style={styles.loginBtnText}>Log in to reserve</Text>
+        </TouchableOpacity>
       ) : isOpen ? (
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Reserve this food</Text>
@@ -281,7 +285,7 @@ export default function FoodDetailScreen() {
               {pickupAtDate ? formatDateTime(pickupAtDate.toISOString()) : 'Select pickup date and time'}
             </Text>
           </TouchableOpacity>
-          {Platform.OS === 'ios' && showIosPicker ? (
+          {Platform.OS !== 'android' && showIosPicker ? (
             <View style={styles.iosPickerWrap}>
               <DateTimePicker
                 value={pickupAtDate ?? new Date(Date.now() + 60 * 60 * 1000)}
@@ -299,12 +303,6 @@ export default function FoodDetailScreen() {
         </View>
       ) : (
         <Text style={styles.closedNote}>This listing is no longer available for new reservations.</Text>
-      )}
-
-      {!user && isOpen && (
-        <TouchableOpacity style={styles.loginBtn} onPress={() => router.push(`/(auth)/login`)}>
-          <Text style={styles.loginBtnText}>Log in to reserve</Text>
-        </TouchableOpacity>
       )}
 
       {isOwner && (

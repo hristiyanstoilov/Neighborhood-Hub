@@ -24,6 +24,14 @@ export default function AppLayout() {
       <Stack.Screen name="food/new"   options={{ title: 'Share Food' }} />
       <Stack.Screen name="food/reservations" options={{ title: 'Food Reservations' }} />
       <Stack.Screen name="food/edit/[id]" options={{ title: 'Edit Food' }} />
+      <Stack.Screen name="tools/index" options={{ title: 'Tools' }} />
+      <Stack.Screen name="tools/[id]" options={{ title: 'Tool Detail' }} />
+      <Stack.Screen name="tools/my-reservations" options={{ title: 'My Reservations' }} />
+      <Stack.Screen name="drives/my-pledges" options={{ title: 'My Pledges' }} />
+      <Stack.Screen name="events/my-rsvps" options={{ title: 'My RSVPs' }} />
+      <Stack.Screen name="profile/achievements" options={{ title: 'Achievements' }} />
+      <Stack.Screen name="messages/index" options={{ title: 'Messages' }} />
+      <Stack.Screen name="messages/[id]" options={{ title: 'Conversation' }} />
     </Stack>
   )
 }

@@ -39,6 +39,10 @@ function daysFromNow(n: number) {
   return d
 }
 
+function toLocalDateString(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 export default function ToolDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { user } = useAuth()
@@ -116,8 +120,8 @@ export default function ToolDetailScreen() {
       showAlert('Invalid dates', 'End date must be after the start date.')
       return
     }
-    const start = startDate.toISOString().slice(0, 10)
-    const end   = endDate.toISOString().slice(0, 10)
+    const start = toLocalDateString(startDate)
+    const end   = toLocalDateString(endDate)
     reserveMutation.mutate({ toolId: tool.id, startDate: start, endDate: end, notes: reserveNotes || undefined })
   }
 
@@ -250,7 +254,7 @@ export default function ToolDetailScreen() {
                   ) : (
                     <>
                       <TouchableOpacity style={styles.dateTrigger} onPress={openStartPicker}>
-                        <Text style={styles.dateTriggerText}>{startDate.toISOString().slice(0, 10)}</Text>
+                        <Text style={styles.dateTriggerText}>{toLocalDateString(startDate)}</Text>
                         <Ionicons name="calendar-outline" size={16} color="#6b7280" />
                       </TouchableOpacity>
                       {showStartPicker && Platform.OS === 'ios' && (
@@ -271,7 +275,7 @@ export default function ToolDetailScreen() {
                   ) : (
                     <>
                       <TouchableOpacity style={styles.dateTrigger} onPress={openEndPicker}>
-                        <Text style={styles.dateTriggerText}>{endDate.toISOString().slice(0, 10)}</Text>
+                        <Text style={styles.dateTriggerText}>{toLocalDateString(endDate)}</Text>
                         <Ionicons name="calendar-outline" size={16} color="#6b7280" />
                       </TouchableOpacity>
                       {showEndPicker && Platform.OS === 'ios' && (
