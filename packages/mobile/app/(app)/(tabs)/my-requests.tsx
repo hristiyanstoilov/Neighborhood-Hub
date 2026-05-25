@@ -10,8 +10,6 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/auth'
-import { AppScreen } from '../../../components/AppScreen'
-import { mobileTheme } from '../../../lib/theme'
 import RequestCard from '../../../components/RequestCard'
 import { Skeleton } from '../../../components/Skeleton'
 import {
@@ -50,19 +48,16 @@ export default function MyRequestsScreen() {
 
   if (!user) {
     return (
-      <AppScreen backgroundColor={mobileTheme.colors.canvas}>
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>Please log in to view your requests.</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={() => router.replace('/(auth)/login')}>
-            <Text style={styles.retryText}>Go to Login</Text>
-          </TouchableOpacity>
-        </View>
-      </AppScreen>
+      <View style={styles.center}>
+        <Text style={styles.emptyText}>Please log in to view your requests.</Text>
+        <TouchableOpacity style={styles.retryBtn} onPress={() => router.replace('/(auth)/login')}>
+          <Text style={styles.retryText}>Go to Login</Text>
+        </TouchableOpacity>
+      </View>
     )
   }
 
   return (
-    <AppScreen backgroundColor={mobileTheme.colors.canvas}>
     <View style={styles.container}>
       {/* Tabs */}
       <View style={styles.tabs}>
@@ -146,25 +141,24 @@ export default function MyRequestsScreen() {
           }
           contentContainerStyle={styles.list}
           refreshControl={
-            <RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} tintColor={mobileTheme.colors.primary} />
+            <RefreshControl refreshing={isRefreshing} onRefresh={() => void handleRefresh()} tintColor="#15803d" />
           }
         />
       )}
     </View>
-    </AppScreen>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: mobileTheme.colors.canvas,
+    backgroundColor: '#f3f4f6',
   },
   tabs: {
     flexDirection: 'row',
-    backgroundColor: mobileTheme.colors.surface,
+    backgroundColor: '#fff',
     borderBottomWidth: 1,
-    borderBottomColor: mobileTheme.colors.borderSoft,
+    borderBottomColor: '#e5e7eb',
   },
   tab: {
     flex: 1,
@@ -173,15 +167,15 @@ const styles = StyleSheet.create({
   },
   tabActive: {
     borderBottomWidth: 2,
-    borderBottomColor: mobileTheme.colors.primary,
+    borderBottomColor: '#15803d',
   },
   tabText: {
     fontSize: 14,
     fontWeight: '500',
-    color: mobileTheme.colors.textMuted,
+    color: '#6b7280',
   },
   tabTextActive: {
-    color: mobileTheme.colors.primary,
+    color: '#15803d',
   },
   list: {
     padding: 16,
@@ -210,10 +204,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingCard: {
-    backgroundColor: mobileTheme.colors.surface,
+    backgroundColor: '#fff',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: mobileTheme.colors.borderSoft,
+    borderColor: '#e5e7eb',
     padding: 16,
     gap: 12,
   },
@@ -239,11 +233,11 @@ const styles = StyleSheet.create({
   retryBtn: {
     paddingHorizontal: 20,
     paddingVertical: 8,
-    backgroundColor: mobileTheme.colors.primary,
+    backgroundColor: '#15803d',
     borderRadius: 8,
   },
   retryText: {
-    color: mobileTheme.colors.onPrimary,
+    color: '#fff',
     fontWeight: '500',
     fontSize: 14,
   },
@@ -252,7 +246,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    color: mobileTheme.colors.textSubtle,
+    color: '#9ca3af',
     fontSize: 14,
     textAlign: 'center',
   },

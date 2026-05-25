@@ -23,6 +23,7 @@ export function useChatScreenState(input: { userId?: string }) {
 
   const flatListRef = useRef<FlatList>(null)
   const inputRef = useRef<TextInput>(null)
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const conversationsQuery = useQuery({
     queryKey: aiConversationKeys.list(input.userId ?? ''),
@@ -83,15 +84,17 @@ export function useChatScreenState(input: { userId?: string }) {
 
   useEffect(() => {
     if (messages.length > 0) {
-      setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 80)
+      if (scrollTimer.current) clearTimeout(scrollTimer.current)
+      scrollTimer.current = setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 80)
     }
+    return () => { if (scrollTimer.current) clearTimeout(scrollTimer.current) }
   }, [messages])
 
-  async function openConversation(conv: ChatConversation) {
+  function openConversation(conv: ChatConversation) {
     setActiveConvId(conv.id)
     setActiveConvTitle(conv.title ?? 'Conversation')
     setMessages([])
-    await messagesQuery.refetch()
+    // messagesQuery auto-fetches when activeConvId state updates and enabled re-evaluates
   }
 
   function startNewConversation() {
@@ -108,7 +111,7 @@ export function useChatScreenState(input: { userId?: string }) {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await deleteConversationMutation.mutateAsync(id).catch(() => {})
+          await deleteConversationMutation.mutateAsync(id).catch((e) => console.error('[chat] delete conversation', e))
         },
       },
     ])
