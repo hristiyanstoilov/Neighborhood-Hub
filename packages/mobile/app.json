@@ -42,6 +42,9 @@
         }
       ]
     ],
+    "experiments": {
+      "baseUrl": "/Neighborhood-Hub"
+    },
     "extra": {
       "router": {},
       "eas": {
