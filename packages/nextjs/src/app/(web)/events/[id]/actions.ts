@@ -76,12 +76,14 @@ export async function rsvpAction(
       void checkAndAwardBadges(user.id).catch((e) => console.error('[side-effect]', e))
     }
 
-    void createNotification({
-      userId: event.organizerId,
-      type: 'event_new_rsvp',
-      entityType: 'event',
-      entityId: eventId,
-    }).catch((e) => console.error('[side-effect]', e))
+    if (isNewRsvp) {
+      void createNotification({
+        userId: event.organizerId,
+        type: 'event_new_rsvp',
+        entityType: 'event',
+        entityId: eventId,
+      }).catch((e) => console.error('[side-effect]', e))
+    }
     void writeAuditLog({ userId: user.id, userEmail: user.email, action: isNewRsvp ? 'create' : 'update', entity: 'event_attendees', entityId: eventId }).catch((e) => console.error('[side-effect]', e))
 
     revalidatePath(`/events/${eventId}`)

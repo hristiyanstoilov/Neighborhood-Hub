@@ -32,6 +32,7 @@ export default function NewFoodScreen() {
       })
       const json = await res.json().catch(() => null)
       if (!res.ok) throw new Error(json?.error ?? 'UNKNOWN_ERROR')
+      if (!json?.data) throw new Error('INVALID_RESPONSE')
       return json.data
     },
     onSuccess: async (data) => {

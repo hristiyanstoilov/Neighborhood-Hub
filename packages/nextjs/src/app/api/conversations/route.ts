@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server'
 import { and, count, desc, eq, inArray, isNull, ne, or } from 'drizzle-orm'
 import { db } from '@/db'
-import { conversations, messages, profiles, users } from '@/db/schema'
+import { conversations, messages, profiles, userBlocks, users } from '@/db/schema'
 import { getClientIp, requireAuthWithRateLimit, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'
 import { DEFAULT_PROFILE_NAME } from '@/lib/constants'
@@ -32,13 +32,14 @@ export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user }) =
     const conversationIds = rows.map((row) => row.id)
     const otherUserIds = rows.map((row) => (row.participantA === user.sub ? row.participantB : row.participantA))
 
-    const [otherProfiles, unreadRows] = await Promise.all([
+    const [otherProfiles, unreadRows, blockRows] = await Promise.all([
       db
         .select({
           userId: profiles.userId,
           name: profiles.name,
         })
         .from(profiles)
+        .innerJoin(users, and(eq(users.id, profiles.userId), isNull(users.deletedAt)))
         .where(inArray(profiles.userId, otherUserIds)),
       db
         .select({
@@ -52,6 +53,13 @@ export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user }) =
           isNull(messages.readAt)
         ))
         .groupBy(messages.conversationId),
+      db
+        .select({ blockedUserId: userBlocks.blockedId, blockerUserId: userBlocks.blockerId })
+        .from(userBlocks)
+        .where(or(
+          and(eq(userBlocks.blockerId, user.sub), inArray(userBlocks.blockedId, otherUserIds)),
+          and(eq(userBlocks.blockedId, user.sub), inArray(userBlocks.blockerId, otherUserIds)),
+        )),
     ])
 
     const latestMessageRows = await db
@@ -73,16 +81,25 @@ export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user }) =
     )
     const unreadByConversation = new Map(unreadRows.map((row) => [row.conversationId, Number(row.unreadCount)]))
 
-    const data = rows.map((row) => {
-      const otherUserId = row.participantA === user.sub ? row.participantB : row.participantA
-      return {
-        id: row.id,
-        otherUserId,
-        otherUserName: profileByUserId.get(otherUserId) ?? DEFAULT_PROFILE_NAME,
-        lastMessage: lastMessageByConversation.get(row.id) ?? null,
-        unreadCount: unreadByConversation.get(row.id) ?? 0,
-      }
-    })
+    const blockedUserIds = new Set(
+      blockRows.map((r) => (r.blockerUserId === user.sub ? r.blockedUserId : r.blockerUserId))
+    )
+
+    const data = rows
+      .filter((row) => {
+        const otherId = row.participantA === user.sub ? row.participantB : row.participantA
+        return profileByUserId.has(otherId) && !blockedUserIds.has(otherId)
+      })
+      .map((row) => {
+        const otherUserId = row.participantA === user.sub ? row.participantB : row.participantA
+        return {
+          id: row.id,
+          otherUserId,
+          otherUserName: profileByUserId.get(otherUserId) ?? DEFAULT_PROFILE_NAME,
+          lastMessage: lastMessageByConversation.get(row.id) ?? null,
+          unreadCount: unreadByConversation.get(row.id) ?? 0,
+        }
+      })
 
     return NextResponse.json({ data })
   } catch (err) {
