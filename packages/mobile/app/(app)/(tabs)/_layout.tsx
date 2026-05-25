@@ -15,7 +15,7 @@ export default function TabsLayout() {
     refetchInterval: 60_000,
   })
 
-  const unreadCount = data?.filter((n) => !n.isRead).length ?? data?.length ?? 0
+  const unreadCount = data?.filter((n) => !n.isRead).length ?? 0
   const badge = unreadCount > 0 ? (unreadCount > 99 ? '99+' : String(unreadCount)) : undefined
 
   return (

@@ -70,8 +70,8 @@ export function useSkillsTabState() {
   const isInitialLoading = skillsQuery.isPending
   const isError = skillsQuery.isError && !(skillsQuery.data?.pages.length)
   const errorMessage = skillsQuery.error instanceof Error
-    ? 'Failed to load skills.'
-    : 'Network error. Please try again.'
+    ? 'Network error. Please try again.'
+    : 'Failed to load skills.'
 
   const isRefreshing = skillsQuery.isRefetching && !skillsQuery.isFetchingNextPage
   const loadingMore = skillsQuery.isFetchingNextPage

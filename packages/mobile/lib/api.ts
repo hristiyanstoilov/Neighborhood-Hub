@@ -122,7 +122,6 @@ export async function apiFetch(path: string, options?: RequestInit): Promise<Res
   } catch {
     // Network error — return a synthetic offline response
     return new OfflineResponse(JSON.stringify({ error: 'NETWORK_ERROR' }), {
-      status: 503,
       headers: { 'Content-Type': 'application/json' },
     })
   }

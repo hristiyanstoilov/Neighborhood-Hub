@@ -64,7 +64,7 @@ export default function SkillListScreen() {
     enabled: Boolean(user),
   })
 
-  const unreadCount = notificationsQuery.data?.length ?? 0
+  const unreadCount = notificationsQuery.data?.filter((n) => !n.isRead).length ?? 0
 
   // Refresh unread notification count when screen is focused
   useFocusEffect(
