@@ -45,7 +45,7 @@ export default function RsvpButton({ eventId, organizerId, status, userId, initi
       }
       showToast({ variant: 'error', title: t('rsvp_failed_title'), message: msg[rsvpState.error] ?? t('errors.unexpected') })
     }
-  }, [rsvpState])
+  }, [rsvpState, showToast, t])
 
   useEffect(() => {
     if (cancelState?.ok === true) {
@@ -55,7 +55,7 @@ export default function RsvpButton({ eventId, organizerId, status, userId, initi
     } else if (cancelState?.ok === false) {
       showToast({ variant: 'error', title: tCommon('error'), message: t('errors.unexpected') })
     }
-  }, [cancelState])
+  }, [cancelState, showToast, t, tCommon])
 
   if (!userId) {
     return (

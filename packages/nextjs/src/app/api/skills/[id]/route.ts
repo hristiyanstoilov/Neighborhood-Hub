@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
-import { skills, skillRequests, profiles, categories, locations } from '@/db/schema'
+import { skills, skillRequests, categories, locations } from '@/db/schema'
 import { eq, and, inArray, isNull } from 'drizzle-orm'
 import { apiRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireAuthWithRateLimit } from '@/lib/middleware'

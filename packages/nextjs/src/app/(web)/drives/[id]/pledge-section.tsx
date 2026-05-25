@@ -63,7 +63,7 @@ export default function PledgeSection({
       showToast({ variant: 'success', title: t('pledge_success_title'), message: t('pledge_success_message') })
       posthog?.capture('drive_pledged', {})
     }
-  }, [createState])
+  }, [createState, showToast, t, posthog])
 
   useEffect(() => {
     if (cancelState?.ok === true) {
@@ -73,7 +73,7 @@ export default function PledgeSection({
     } else if (cancelState?.ok === false) {
       showToast({ variant: 'error', title: t('errors.unexpected'), message: t('errors.network') })
     }
-  }, [cancelState])
+  }, [cancelState, showToast, t])
 
   const isOpen = driveStatus === 'open'
   const createError = createState?.ok === false ? createState.error : null

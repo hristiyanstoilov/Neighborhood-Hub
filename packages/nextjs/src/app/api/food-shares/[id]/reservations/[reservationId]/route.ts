@@ -12,7 +12,6 @@ import { checkAndAwardBadges, awardPoints } from '@/lib/badges'
 import { FOOD_PICKUP_POINTS } from '@/lib/constants'
 import { sendFoodReservationApproved, sendFoodPickedUp } from '@/lib/email'
 
-type Ctx = { params: Promise<{ id: string; reservationId: string }> }
 
 async function syncFoodShareStatus(foodShareId: string, quantity: number) {
   const { activeCount, pickedUpCount } = await queryFoodReservationUsage(foodShareId)

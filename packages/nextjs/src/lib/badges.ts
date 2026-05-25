@@ -115,7 +115,7 @@ export async function checkAndAwardBadges(userId: string, database = db): Promis
     .onConflictDoNothing()
     .returning({ type: badges.type })
 
-  for (const badge of inserted) {
+  for (const _badge of inserted) {
     void createNotification({
       userId,
       type: 'badge_awarded',

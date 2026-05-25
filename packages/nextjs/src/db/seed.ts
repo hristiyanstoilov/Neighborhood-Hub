@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { loadEnvConfig } from '@next/env'
 loadEnvConfig(process.cwd())
 

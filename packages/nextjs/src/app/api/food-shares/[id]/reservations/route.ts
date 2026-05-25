@@ -12,7 +12,6 @@ import { createNotification } from '@/lib/create-notification'
 import { checkAndAwardBadges } from '@/lib/badges'
 import { isUniqueViolation } from '@/lib/db-errors'
 
-type Ctx = { params: Promise<{ id: string }> }
 
 export const GET = requireAuthWithRateLimit(async (req: NextRequest, { user, params }) => {
   try {

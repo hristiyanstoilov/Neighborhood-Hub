@@ -7,7 +7,6 @@ import { writeAuditLog } from '@/lib/audit'
 import { createToolReservationSchema } from '@/lib/schemas/tool-reservation'
 import { queryToolReservationsForUser } from '@/services/tool-reservations'
 import { isBlocked } from '@/services/blocks'
-import { z } from 'zod'
 import { createNotification } from '@/lib/create-notification'
 import { isUniqueViolation } from '@/lib/db-errors'
 

@@ -1,7 +1,7 @@
 ﻿import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/db'
 import { skills, profiles, categories, locations } from '@/db/schema'
-import { eq, and, desc, ilike, count } from 'drizzle-orm'
+import { eq, and, desc, count } from 'drizzle-orm'
 import { apiRatelimit, createRatelimit } from '@/lib/ratelimit'
 import { getClientIp, requireVerifiedAuthWithRateLimit } from '@/lib/middleware'
 import { writeAuditLog } from '@/lib/audit'

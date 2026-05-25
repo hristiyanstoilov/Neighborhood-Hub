@@ -19,7 +19,7 @@ const s3 = new S3Client({
   },
 })
 
-export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, { user }) => {
+export const POST = requireVerifiedAuthWithRateLimit(async (req: NextRequest, {}) => {
   try {
     const formData = await req.formData().catch(() => null)
     if (!formData) {

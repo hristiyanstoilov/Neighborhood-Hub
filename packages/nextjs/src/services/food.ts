@@ -1,6 +1,6 @@
 import { db } from '@/db'
 import { foodShares, foodReservations, profiles, locations } from '@/db/schema'
-import { and, count, desc, eq, gte, ilike, isNull, or, sql, SQL } from 'drizzle-orm'
+import { and, count, desc, eq, ilike, isNull, or, sql, SQL } from 'drizzle-orm'
 import { PAGINATION_DEFAULTS } from '@/lib/query-defaults'
 
 export const foodShareSelect = {

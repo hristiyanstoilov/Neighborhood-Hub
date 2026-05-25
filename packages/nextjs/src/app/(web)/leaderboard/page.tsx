@@ -51,7 +51,6 @@ export default function LeaderboardPage() {
     }
 
     Promise.all(fetches).finally(() => setLoading(false))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, user])
 
   const percentile =

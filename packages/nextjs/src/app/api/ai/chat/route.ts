@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { db } from '@/db'
 import { aiConversations, aiMessages, profiles, locations, skills, users } from '@/db/schema'
-import { eq, and, isNull, asc, desc, count } from 'drizzle-orm'
+import { eq, and, isNull, desc, count } from 'drizzle-orm'
 import { requireVerifiedAuth } from '@/lib/middleware'
 import { aiRatelimit } from '@/lib/ratelimit'
 

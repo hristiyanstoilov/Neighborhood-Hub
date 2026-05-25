@@ -21,7 +21,7 @@ export type RsvpActionState =
 
 export async function rsvpAction(
   eventId: string,
-  prevState: RsvpActionState,
+  _prevState: RsvpActionState,
   _formData: FormData,
 ): Promise<RsvpActionState> {
   try {
@@ -94,7 +94,7 @@ export async function rsvpAction(
 
 export async function cancelRsvpAction(
   eventId: string,
-  prevState: RsvpActionState,
+  _prevState: RsvpActionState,
   _formData: FormData,
 ): Promise<RsvpActionState> {
   try {

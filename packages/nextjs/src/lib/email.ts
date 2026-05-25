@@ -52,7 +52,7 @@ export async function sendContactEmail(params: {
   subject: string
   message: string
 }): Promise<void> {
-  const { from, appUrl: _appUrl } = getConfig()
+  const { from } = getConfig()
   const to = process.env.CONTACT_EMAIL ?? from
   await getResend().emails.send({
     from,

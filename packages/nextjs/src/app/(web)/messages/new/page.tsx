@@ -92,6 +92,7 @@ export default function NewConversationPage() {
         {selected ? (
           <div className="flex items-center gap-3 rounded-md border border-green-200 bg-green-50 px-4 py-3">
             {selected.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={selected.avatarUrl} alt={selected.name ?? 'User avatar'} className="h-9 w-9 rounded-full object-cover" />
             ) : (
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-700 text-sm font-medium text-white">
@@ -134,6 +135,7 @@ export default function NewConversationPage() {
                       className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-gray-50"
                     >
                       {u.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={u.avatarUrl} alt={u.name ?? 'User avatar'} className="h-8 w-8 rounded-full object-cover" />
                       ) : (
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-100 text-xs font-medium text-green-800">
