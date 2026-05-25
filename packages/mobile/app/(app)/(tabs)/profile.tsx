@@ -17,12 +17,12 @@ import {
   ProfileHeader,
   ProfileVerificationBadge,
   ProfileVisibilitySection,
-} from './_components/profile-sections'
+} from './_components/_profile-sections'
 import {
   ProfileErrorState,
   ProfileLoadingState,
   ProfileUnauthorizedState,
-} from './_components/profile-states'
+} from './_components/_profile-states'
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth()

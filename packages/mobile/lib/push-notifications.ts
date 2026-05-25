@@ -3,15 +3,17 @@ import * as Notifications from 'expo-notifications'
 import { Platform } from 'react-native'
 import { apiFetch } from './api'
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-})
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  })
+}
 
 export async function registerForPushNotifications(): Promise<string | null> {
   if (Platform.OS === 'web') return null
@@ -49,7 +51,7 @@ export function usePushNotifications(userId: string | undefined) {
   const tokenRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId || Platform.OS === 'web') return
 
     let cancelled = false
 

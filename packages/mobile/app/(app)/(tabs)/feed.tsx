@@ -7,7 +7,7 @@ import { PagedListView } from '../../../components/PagedListView'
 import { feedActionText, feedKeys, fetchFeedPage, type FeedItem } from '../../../lib/queries/feed'
 import { formatDateTime } from '../../../lib/format'
 import { mobileTheme } from '../../../lib/theme'
-import { useTablet } from './_hooks/useTablet'
+import { useTablet } from './_hooks/_useTablet'
 
 export default function FeedTabScreen() {
   const router = useRouter()

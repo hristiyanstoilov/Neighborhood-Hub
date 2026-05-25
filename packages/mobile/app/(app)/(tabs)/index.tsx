@@ -13,11 +13,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../../contexts/auth'
 import SkillCard from '../../../components/SkillCard'
 import { fetchNotifications, notificationsKeys } from '../../../lib/queries/notifications'
-import { SkillsHeader } from './_components/skills-header'
-import { SkillsLoadingState } from './_components/skills-loading-state'
-import { SkillsEmptyState, SkillsErrorState } from './_components/skills-list-states'
-import { useSkillsTabState } from './_hooks/use-skills-tab-state'
-import { useTablet } from './_hooks/useTablet'
+import { SkillsHeader } from './_components/_skills-header'
+import { SkillsLoadingState } from './_components/_skills-loading-state'
+import { SkillsEmptyState, SkillsErrorState } from './_components/_skills-list-states'
+import { useSkillsTabState } from './_hooks/_use-skills-tab-state'
+import { useTablet } from './_hooks/_useTablet'
 
 export default function SkillListScreen() {
   const { user } = useAuth()
